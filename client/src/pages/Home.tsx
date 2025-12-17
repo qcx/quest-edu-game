@@ -436,7 +436,8 @@ const Home = () => {
 
     ASSETS_TO_PRELOAD.forEach(src => {
       const img = new Image();
-      img.src = src;
+      // Adiciona timestamp para evitar cache
+      img.src = `${src}?t=${Date.now()}`;
       img.onload = () => {
         loadedCount++;
         if (loadedCount === totalAssets) {
