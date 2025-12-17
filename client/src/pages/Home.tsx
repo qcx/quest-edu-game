@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { cn } from '@/lib/utils';
 import { GameCanvas } from '@/components/GameCanvas';
+import { TournamentBracket } from '@/components/TournamentBracket';
 
 // Lista de Assets para Preload
 const ASSETS_TO_PRELOAD = [
@@ -396,7 +397,7 @@ const WinnerScreen = () => {
 
 // Componente Principal
 const Home = () => {
-  const { currentStage, isLoading } = useGame();
+  const { currentStage, isLoading, players } = useGame();
   const [assetsLoaded, setAssetsLoaded] = useState(false);
 
   // Preload de Assets
@@ -437,15 +438,19 @@ const Home = () => {
       {currentStage === 'INTRO' && <IntroScreen />}
       {currentStage === 'EXPLANATION' && <QuestExplanationScreen />}
       
+      {currentStage === 'BRACKET_1' && <TournamentBracket players={players} currentLevel={1} />}
       {currentStage === 'PHASE_1' && <Phase1Screen />}
       {currentStage === 'TRANSITION_1' && <TransitionScreen stage={1} />}
       
+      {currentStage === 'BRACKET_2' && <TournamentBracket players={players} currentLevel={2} />}
       {currentStage === 'PHASE_2' && <Phase2Screen />}
       {currentStage === 'TRANSITION_2' && <TransitionScreen stage={2} />}
       
+      {currentStage === 'BRACKET_3' && <TournamentBracket players={players} currentLevel={3} />}
       {currentStage === 'PHASE_3' && <Phase3Screen />}
       {currentStage === 'TRANSITION_3' && <TransitionScreen stage={3} />}
       
+      {currentStage === 'BRACKET_4' && <TournamentBracket players={players} currentLevel={4} />}
       {currentStage === 'PHASE_4' && <Phase4Screen />}
       
       {currentStage === 'WINNER' && <WinnerScreen />}

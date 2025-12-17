@@ -14,10 +14,14 @@ export type Player = {
 export type GameStage = 
   | 'START' 
   | 'INTRO' 
-  | 'EXPLANATION' // Nova fase adicionada
+  | 'EXPLANATION'
+  | 'BRACKET_1' // Show Level 1
   | 'PHASE_1' | 'TRANSITION_1' 
+  | 'BRACKET_2' // Show Level 2
   | 'PHASE_2' | 'TRANSITION_2' 
+  | 'BRACKET_3' // Show Level 3
   | 'PHASE_3' | 'TRANSITION_3' 
+  | 'BRACKET_4' // Show Final Level
   | 'PHASE_4' // Final Showdown (1v1)
   | 'WINNER';
 
@@ -45,12 +49,16 @@ const STAGE_DURATIONS: Record<GameStage, number> = {
   START: 0,
   INTRO: 0, // Manual
   EXPLANATION: 0, // Manual
+  BRACKET_1: 0, // Manual (Show start state)
   PHASE_1: 8000, // Auto (Lava)
-  TRANSITION_1: 0, // Manual
+  TRANSITION_1: 0, // Manual (Elimination)
+  BRACKET_2: 0, // Manual (Show progress)
   PHASE_2: 8000, // Auto (Slime)
-  TRANSITION_2: 0, // Manual
+  TRANSITION_2: 0, // Manual (Elimination)
+  BRACKET_3: 0, // Manual (Show progress)
   PHASE_3: 8000, // Auto (Ice Bridge)
-  TRANSITION_3: 0, // Manual
+  TRANSITION_3: 0, // Manual (Elimination)
+  BRACKET_4: 0, // Manual (Show Finalists)
   PHASE_4: 10000, // Auto (Final Showdown)
   WINNER: 0 // Manual (Fim)
 };
@@ -174,14 +182,18 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const advanceStage = () => {
     setCurrentStage(prev => {
       switch (prev) {
-        case 'INTRO': return 'EXPLANATION'; // Agora vai para Explicação
-        case 'EXPLANATION': return 'PHASE_1'; // Explicação -> Fase 1
+        case 'INTRO': return 'EXPLANATION';
+        case 'EXPLANATION': return 'BRACKET_1'; // Intro -> Explicação -> Bracket 1
+        case 'BRACKET_1': return 'PHASE_1';
         case 'PHASE_1': return 'TRANSITION_1';
-        case 'TRANSITION_1': return 'PHASE_2';
+        case 'TRANSITION_1': return 'BRACKET_2'; // Elimination -> Bracket 2
+        case 'BRACKET_2': return 'PHASE_2';
         case 'PHASE_2': return 'TRANSITION_2';
-        case 'TRANSITION_2': return 'PHASE_3';
+        case 'TRANSITION_2': return 'BRACKET_3'; // Elimination -> Bracket 3
+        case 'BRACKET_3': return 'PHASE_3';
         case 'PHASE_3': return 'TRANSITION_3';
-        case 'TRANSITION_3': return 'PHASE_4';
+        case 'TRANSITION_3': return 'BRACKET_4'; // Elimination -> Bracket 4 (Finalists)
+        case 'BRACKET_4': return 'PHASE_4';
         case 'PHASE_4': return 'WINNER';
         case 'WINNER': return 'WINNER';
         default: return 'START';
@@ -191,7 +203,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   // Efeito para Avanço Automático
   useEffect(() => {
-    // Limpar timer anterior sempre que mudar de fase
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -201,7 +212,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     const duration = STAGE_DURATIONS[currentStage];
     
-    // Se a duração for > 0, agenda o avanço
     if (duration > 0) {
       timerRef.current = setTimeout(() => {
         advanceStage();
@@ -209,7 +219,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [currentStage, autoPlay]);
 
-  // Listener de Teclado para Avançar (Apenas nas fases manuais)
+  // Listener de Teclado para Avançar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (currentStage === 'START') return;
