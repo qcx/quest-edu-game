@@ -75,13 +75,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           // Posição Y fixa no chão (ajustável por fase)
           const groundY = canvas.height - 150;
           
-          // Animação simples de "bounce" ou "run"
-          const isRunning = count === 0;
-          const bounce = Math.sin(frameCountRef.current * 0.1) * 5;
-          const runOffset = isRunning ? frameCountRef.current * 5 : 0; // Correr para a direita
+          // Animação de "bounce" (Idle) ou "Panic" (Ação)
+          const isPanic = count === 0;
           
-          const playerX = x + (isRunning ? runOffset : 0);
-          const playerY = groundY + (isRunning ? bounce * 2 : bounce);
+          // Pulo: Mais rápido e alto no pânico
+          const bounceSpeed = isPanic ? 0.5 : 0.1;
+          const bounceHeight = isPanic ? 15 : 5;
+          const bounce = Math.sin(frameCountRef.current * bounceSpeed) * bounceHeight;
+          
+          // Tremor lateral (Jitter) no pânico, em vez de correr para fora da tela
+          const jitter = isPanic ? (Math.sin(frameCountRef.current * 0.8) * 5) : 0;
+          
+          const playerX = x + jitter;
+          const playerY = groundY - bounce; // Subtrair para pular para cima (Y cresce para baixo)
 
           // Desenhar Sombra
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
