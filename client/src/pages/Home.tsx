@@ -418,28 +418,32 @@ const WinnerScreen = () => {
       {/* Confetes (CSS) */}
       <div className="absolute inset-0 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/confetti.png')] opacity-50 animate-pulse" />
 
-      <div className="z-10 flex flex-col items-center animate-in zoom-in duration-1000">
-        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] mb-8 text-center">
+      <div className="z-10 flex flex-col items-center animate-in zoom-in duration-1000 w-full max-w-4xl px-4">
+        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] mb-16 text-center tracking-wider">
           VENCEDOR!
         </h1>
 
-        <div className="relative">
+        <div className="relative mb-12">
           {/* Coroa */}
-          <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl animate-bounce z-20">
+          <div className="absolute -top-20 left-1/2 -translate-x-1/2 text-7xl animate-bounce z-20 drop-shadow-lg">
             👑
           </div>
           
-          <QuestCharacter player={winner} className="scale-[2.5]" />
+          {/* Container do Personagem com brilho */}
+          <div className="relative">
+            <div className="absolute inset-0 bg-yellow-500/20 blur-3xl rounded-full animate-pulse" />
+            <QuestCharacter player={winner} className="scale-[3] relative z-10" />
+          </div>
         </div>
 
-        <div className="mt-12 text-center space-y-4">
-          <h2 className="text-4xl text-white font-pixel">{winner.name}</h2>
-          <p className="text-xl text-yellow-200 font-pixel">Conquistou o Tesouro Supremo!</p>
+        <div className="text-center space-y-6 bg-black/60 p-8 rounded-xl border-4 border-yellow-500/50 backdrop-blur-sm w-full max-w-lg mx-auto">
+          <h2 className="text-5xl text-white font-pixel drop-shadow-md">{winner.name}</h2>
+          <p className="text-2xl text-yellow-300 font-pixel animate-pulse">Conquistou o Tesouro Supremo!</p>
         </div>
 
         <Button 
           onClick={() => window.location.reload()} 
-          className="mt-12 btn-pixel bg-blue-600 hover:bg-blue-500 text-white text-xl px-8 py-4"
+          className="mt-16 btn-pixel bg-blue-600 hover:bg-blue-500 text-white text-2xl px-10 py-6 shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-transform hover:scale-105"
         >
           JOGAR NOVAMENTE
         </Button>
