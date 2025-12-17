@@ -12,16 +12,33 @@ export const GameLayout = ({ children, title }: GameLayoutProps) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    // Iniciar áudio automaticamente (pode ser bloqueado pelo navegador até interação do usuário)
-    if (audioRef.current) {
-      audioRef.current.volume = 0.3;
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(error => {
-          console.log("Autoplay prevented:", error);
-        });
+    const playAudio = () => {
+      if (audioRef.current && audioRef.current.paused) {
+        audioRef.current.volume = 0.3;
+        audioRef.current.play().catch(e => console.log("Play error:", e));
       }
-    }
+    };
+
+    // Tentar autoplay inicial
+    playAudio();
+
+    // Adicionar listener para iniciar áudio na primeira interação se o autoplay falhar
+    const handleInteraction = () => {
+      playAudio();
+      // Remover listeners após a primeira interação bem-sucedida
+      if (audioRef.current && !audioRef.current.paused) {
+        document.removeEventListener('click', handleInteraction);
+        document.removeEventListener('keydown', handleInteraction);
+      }
+    };
+
+    document.addEventListener('click', handleInteraction);
+    document.addEventListener('keydown', handleInteraction);
+
+    return () => {
+      document.removeEventListener('click', handleInteraction);
+      document.removeEventListener('keydown', handleInteraction);
+    };
   }, []);
 
   const toggleMute = () => {
