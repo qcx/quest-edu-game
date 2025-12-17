@@ -1,12 +1,59 @@
-import React from 'react';
-import { useGame } from '@/contexts/GameContext';
+import React, { useEffect, useState } from 'react';
+import { useGame, Player } from '@/contexts/GameContext';
 import { GameLayout } from '@/components/GameLayout';
 import { PlayerAvatar } from '@/components/PlayerAvatar';
-import { PlayerAnimator } from '@/components/PlayerAnimator';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
 
+// Componente de Sprite do Personagem (Quest Style)
+const QuestCharacter = ({ player, action = 'idle', className }: { player: Player, action?: string, className?: string }) => {
+  // Mapeamento de corpos baseado na classe
+  const bodySprites = {
+    mage: '/images/sprites/char_mage.png',
+    warrior: '/images/sprites/char_warrior.png',
+    rogue: '/images/sprites/char_mage.png', // Fallback
+    archer: '/images/sprites/char_warrior.png', // Fallback
+    bard: '/images/sprites/char_mage.png', // Fallback
+  };
+
+  const spriteSrc = bodySprites[player.characterType || 'mage'];
+
+  return (
+    <div className={cn("relative flex flex-col items-center transition-all duration-500", className)}>
+      {/* Nome */}
+      <div className="mb-2 px-2 py-1 bg-black/70 rounded border border-white/20 backdrop-blur-sm z-20">
+        <span className="text-white font-pixel text-xs tracking-widest uppercase whitespace-nowrap">
+          {player.name}
+        </span>
+      </div>
+
+      {/* Container do Sprite */}
+      <div className="relative w-32 h-32 flex items-end justify-center">
+        {/* Corpo */}
+        <img 
+          src={spriteSrc} 
+          alt="Character Body" 
+          className={cn("h-full object-contain pixelated relative z-10", 
+            action === 'run' ? 'animate-run' : 'animate-bounce-slow'
+          )}
+        />
+
+        {/* Cabeça (Foto do Jogador) */}
+        {/* Ajuste de posição manual para encaixar no pescoço do sprite */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-skin">
+          <img 
+            src={player.avatar} 
+            alt={player.name} 
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Tela Inicial
 const StartScreen = () => {
   const { startGame } = useGame();
   const { playSound } = useSoundEffects();
@@ -17,355 +64,277 @@ const StartScreen = () => {
   };
 
   return (
-    <GameLayout>
-      <div className="flex flex-col items-center gap-12">
-        <img src="/images/logo_na_boa.png" alt="Na BOA" className="w-96 animate-bounce-slow" />
-        <Button onClick={handleStart} className="btn-pixel text-2xl bg-accent text-accent-foreground hover:bg-accent/90">
-          INICIAR JOGO
-        </Button>
-      </div>
-    </GameLayout>
-  );
-};
-
-const PlayersIntroScreen = () => {
-  const { players, nextStage } = useGame();
-  const { playSound } = useSoundEffects();
-
-  const handleNext = () => {
-    playSound('stage_start');
-    nextStage();
-  };
-
-  return (
-    <GameLayout title="COMPETIDORES">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12 justify-items-center">
-        {players.map(player => (
-          <PlayerAvatar key={player.id} name={player.name} image={player.avatar} size="lg" />
-        ))}
-      </div>
-      <div className="flex justify-center">
-        <Button onClick={handleNext} className="btn-pixel text-xl bg-primary text-primary-foreground">
-          COMEÇAR RODADA
-        </Button>
-      </div>
-    </GameLayout>
-  );
-};
-
-const MinigameAnnounceScreen = () => {
-  const { currentMinigame, nextStage } = useGame();
-  const { playSound } = useSoundEffects();
-
-  useEffect(() => {
-    playSound('announce');
-  }, [playSound]);
-  
-  const handleNext = () => {
-    playSound('click');
-    nextStage();
-  };
-
-  if (!currentMinigame) return null;
-
-  return (
-    <GameLayout>
-      <div className="flex flex-col items-center gap-8 text-center animate-in zoom-in duration-500">
-        <h2 className="text-3xl text-yellow-400 drop-shadow-[4px_4px_0_black]">PRÓXIMO DESAFIO</h2>
-        <div className="card-pixel bg-card p-8 flex flex-col items-center gap-4 max-w-2xl">
-          <h1 className="text-4xl md:text-5xl text-white mb-4">{currentMinigame.name}</h1>
-          <p className="text-xl text-gray-300">{currentMinigame.description}</p>
-        </div>
-        <Button onClick={handleNext} className="btn-pixel text-xl bg-accent text-accent-foreground mt-8">
-          VAMOS LÁ!
-        </Button>
-      </div>
-    </GameLayout>
-  );
-};
-
-const MinigamePlayScreen = () => {
-  const { currentMinigame, nextStage, activePlayers, updatePlayerPerformance } = useGame();
-  const { playSound } = useSoundEffects();
-  const [timeLeft, setTimeLeft] = React.useState(15);
-  const totalTime = 15;
-  
-  // Refs para evitar dependências em useEffects que causam loops
-  const nextStageRef = useRef(nextStage);
-  const playSoundRef = useRef(playSound);
-  const activePlayersRef = useRef(activePlayers);
-  const updatePerfRef = useRef(updatePlayerPerformance);
-  const currentMinigameRef = useRef(currentMinigame);
-
-  // Atualizar refs quando props mudam
-  useEffect(() => {
-    nextStageRef.current = nextStage;
-    playSoundRef.current = playSound;
-    activePlayersRef.current = activePlayers;
-    updatePerfRef.current = updatePlayerPerformance;
-    currentMinigameRef.current = currentMinigame;
-  }, [nextStage, playSound, activePlayers, updatePlayerPerformance, currentMinigame]);
-
-  // Inicializar performance apenas uma vez ao montar
-  useEffect(() => {
-    activePlayersRef.current.forEach(p => updatePerfRef.current(p.id, 100));
-    playSoundRef.current('whistle');
-  }, []);
-
-  // Timer e Lógica do Jogo
-  useEffect(() => {
-    const timerInterval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerInterval);
-          playSoundRef.current('whistle');
-          setTimeout(() => nextStageRef.current(), 1000);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    const performanceInterval = setInterval(() => {
-      activePlayersRef.current.forEach(p => {
-        const change = Math.random() * 7 - 5; 
-        const currentPerf = p.performance !== undefined ? p.performance : 100;
-        let newPerf = Math.max(0, Math.min(100, currentPerf + change));
-        
-        // Acesso direto ao estado anterior de timeLeft não é possível aqui sem ref ou dependência
-        // Simplificação: cansaço aleatório extra
-        if (Math.random() > 0.8) {
-           newPerf -= 5;
-        }
-        
-        updatePerfRef.current(p.id, newPerf);
-      });
-    }, 500);
-
-    const sfxInterval = setInterval(() => {
-      const minigameId = currentMinigameRef.current?.id;
-      if (minigameId === 'coconut_lift') playSoundRef.current('grunt');
-      if (minigameId === 'sand_run') playSoundRef.current('step');
-      if (minigameId === 'beach_flex') playSoundRef.current('grunt');
-    }, 2000);
-
-    return () => {
-      clearInterval(timerInterval);
-      clearInterval(performanceInterval);
-      clearInterval(sfxInterval);
-    };
-  }, []); // Dependências vazias para rodar apenas uma vez e evitar re-renders
-
-  // Mapeia o ID do minigame para a ação correspondente
-  const getActionForMinigame = (minigameId: string): 'idle' | 'lift' | 'run' | 'pushup' => {
-    switch (minigameId) {
-      case 'coconut_lift': return 'lift';
-      case 'sand_run': return 'run';
-      case 'beach_flex': return 'pushup';
-      default: return 'idle';
-    }
-  };
-  
-  if (!currentMinigame) return null;
-
-  const action = getActionForMinigame(currentMinigame.id);
-  const progressPercentage = (timeLeft / totalTime) * 100;
-
-  return (
-    <div className="relative w-full h-screen overflow-hidden">
-      {/* Fundo Panorâmico Unificado */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat z-0"
-        style={{ backgroundImage: 'url(/images/backgrounds/beach_arena.png)' }}
-      />
+    <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-900">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_top.png')] bg-cover bg-center opacity-30" />
       
-      {/* Overlay de Vinheta para Foco */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/10 z-0 pointer-events-none" />
-
-      {/* Conteúdo do Jogo */}
-      <div className="relative z-10 flex flex-col h-full">
+      <div className="z-10 flex flex-col items-center gap-8 animate-in zoom-in duration-1000">
+        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] text-center leading-tight">
+          QUEST<br/>EDU
+        </h1>
+        <p className="text-2xl text-white font-pixel animate-pulse">A TORRE DO DESTINO</p>
         
-        {/* Cabeçalho Flutuante */}
-        <div className="pt-8 px-8 flex flex-col items-center gap-4">
-          <h1 className="text-4xl md:text-5xl text-white font-pixel drop-shadow-[4px_4px_0_black] text-center">
-            {currentMinigame.name}
-          </h1>
-          
-          {/* Barra de Tempo Estilizada */}
-          <div className="w-full max-w-3xl flex items-center gap-4">
-            <span className="text-white font-pixel text-xl drop-shadow-md">TEMPO</span>
-            <div className="flex-1 h-6 bg-black/40 border-2 border-white rounded-full overflow-hidden relative backdrop-blur-sm">
-              <div 
-                className="h-full bg-gradient-to-r from-green-400 via-yellow-400 to-red-500 transition-all duration-1000 ease-linear shadow-[0_0_10px_rgba(255,255,255,0.5)]"
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
-            <span className={cn("text-white font-pixel text-xl drop-shadow-md w-12 text-right", timeLeft <= 5 ? "text-red-400 animate-pulse scale-110" : "")}>
-              {timeLeft}s
-            </span>
-          </div>
-        </div>
-
-        {/* Arena de Jogadores (Unified Ground) */}
-        <div className="flex-1 flex items-end justify-center pb-12 px-4">
-          <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-end w-full max-w-7xl">
-            {activePlayers.map((player, index) => (
-              <div 
-                key={player.id} 
-                className="animate-in slide-in-from-bottom duration-700 ease-out" 
-                style={{ animationDelay: `${index * 150}ms` }}
-              >
-                <PlayerAnimator 
-                  avatarUrl={player.avatar} 
-                  action={action} 
-                  className="scale-125 md:scale-150 origin-bottom hover:scale-[1.6] transition-transform duration-300"
-                  performance={player.performance}
-                  playerName={player.name}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+        <Button onClick={handleStart} className="btn-pixel text-3xl px-12 py-8 bg-green-600 hover:bg-green-500 text-white mt-8 shadow-[0_10px_0_rgb(20,83,45)] active:shadow-none active:translate-y-[10px] transition-all">
+          INICIAR JORNADA
+        </Button>
       </div>
     </div>
   );
 };
 
-const EliminationSuspenseScreen = () => {
-  const { nextStage } = useGame();
+// Tela de Introdução
+const IntroScreen = () => {
+  const { players } = useGame();
+  const { playSound } = useSoundEffects();
 
-  // Avança imediatamente para a revelação
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      nextStage();
-    }, 100); // Pequeno delay para garantir renderização limpa
-    return () => clearTimeout(timer);
-  }, [nextStage]);
+  useEffect(() => {
+    playSound('announce');
+  }, []);
 
-  return null;
+  return (
+    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-slate-800">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_1.png')] bg-cover bg-center" />
+      
+      <div className="absolute top-20 z-20 bg-black/60 p-6 rounded-xl border-4 border-white">
+        <h2 className="text-4xl text-white font-pixel text-center">QUEM VAI CHEGAR AO TOPO?</h2>
+      </div>
+
+      <div className="z-10 flex gap-8 md:gap-16 items-end">
+        {players.map((p, i) => (
+          <div key={p.id} className="animate-in slide-in-from-bottom duration-700" style={{ animationDelay: `${i * 200}ms` }}>
+            <QuestCharacter player={p} className="scale-150" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 };
 
-const EliminationRevealScreen = () => {
-  const { eliminatedPlayer, nextStage, activePlayers } = useGame();
+// Fase 1: Chão de Lava
+const Phase1Screen = () => {
+  const { activePlayers, eliminatedPlayer } = useGame();
+  const { playSound } = useSoundEffects();
+  const [count, setCount] = useState(3);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCount(prev => {
+        if (prev > 1) {
+          playSound('click');
+          return prev - 1;
+        }
+        return 0;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-orange-900">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_1.png')] bg-cover bg-center animate-pulse-slow" />
+      
+      {/* Lava Overlay */}
+      <div className="absolute bottom-0 w-full h-32 bg-orange-600/50 blur-xl animate-pulse" />
+
+      {count > 0 ? (
+        <div className="absolute inset-0 flex items-center justify-center z-50">
+          <span className="text-[200px] font-pixel text-white drop-shadow-[10px_10px_0_black] animate-ping">
+            {count}
+          </span>
+        </div>
+      ) : (
+        <div className="absolute top-32 z-20 text-4xl text-red-500 font-pixel animate-shake">
+          O CHÃO É LAVA!
+        </div>
+      )}
+
+      <div className="z-10 flex gap-8 md:gap-16 items-end w-full justify-center px-20">
+        {activePlayers.map((p) => (
+          <div key={p.id} className={cn("transition-all duration-500", count === 0 ? "animate-run-fast translate-x-[100px]" : "")}>
+            <QuestCharacter player={p} action={count === 0 ? 'run' : 'idle'} className="scale-125" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Transição (Eliminação)
+const TransitionScreen = ({ stage }: { stage: number }) => {
+  const { eliminatedPlayer, players } = useGame();
   const { playSound } = useSoundEffects();
 
   useEffect(() => {
     playSound('elimination');
-  }, [playSound]);
+  }, []);
 
-  const handleNext = () => {
-    playSound('click');
-    nextStage();
-  };
-  
   if (!eliminatedPlayer) return null;
 
+  const survivors = players.filter(p => !p.isEliminated && p.id !== eliminatedPlayer.id);
+
   return (
-    <GameLayout title="ELIMINADO!">
-      <div className="flex flex-col items-center gap-8 animate-in zoom-in duration-300">
-        <div className="relative">
-          <PlayerAvatar 
-            name={eliminatedPlayer.name} 
-            image={eliminatedPlayer.avatar} 
-            size="xl" 
-            isEliminated={true}
-          />
-          <div className="absolute -top-4 -right-4 text-6xl animate-bounce">👋</div>
-        </div>
+    <div className="relative w-full h-screen flex flex-col items-center justify-center bg-black">
+      <div className="text-center z-10 animate-in zoom-in duration-300">
+        <h2 className="text-6xl text-red-500 font-pixel mb-8">DEU RUIM!</h2>
         
-        <div className="card-pixel bg-red-900/80 p-6 text-center">
-          <h2 className="text-2xl text-white mb-2">Deu ruim para {eliminatedPlayer.name}!</h2>
-          <p className="text-gray-300">Mais sorte na próxima vez...</p>
+        <div className="relative inline-block">
+          <QuestCharacter player={eliminatedPlayer} className="scale-[2] grayscale opacity-70" />
+          <div className="absolute top-0 right-0 text-6xl animate-bounce">👻</div>
         </div>
 
-        <div className="mt-8">
-          <h3 className="text-xl text-white mb-4 text-center">Ainda no jogo ({activePlayers.length - 1}):</h3>
-          <div className="flex flex-wrap justify-center gap-4">
-            {activePlayers.filter(p => p.id !== eliminatedPlayer.id).map(p => (
-              <PlayerAvatar key={p.id} name={p.name} image={p.avatar} size="sm" />
-            ))}
-          </div>
-        </div>
-
-        <Button onClick={handleNext} className="btn-pixel text-xl bg-primary text-primary-foreground mt-8">
-          CONTINUAR
-        </Button>
+        <p className="text-2xl text-white font-pixel mt-8">
+          {eliminatedPlayer.name} ficou pelo caminho...
+        </p>
       </div>
-    </GameLayout>
+
+      <div className="absolute bottom-10 flex gap-4 opacity-50">
+        <span className="text-white font-pixel">Sobreviventes:</span>
+        {survivors.map(p => (
+          <div key={p.id} className="w-8 h-8 rounded-full overflow-hidden border border-white">
+            <img src={p.avatar} className="w-full h-full object-cover" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
+// Fase 2: Slime
+const Phase2Screen = () => {
+  const { activePlayers } = useGame();
+  const { playSound } = useSoundEffects();
+  const [count, setCount] = useState(3);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCount(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-green-900">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_2.png')] bg-cover bg-center" />
+      
+      {/* Slime Monster */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 animate-bounce-slow z-20">
+        <img src="/images/sprites/slime_monster.png" className="w-full drop-shadow-lg" />
+      </div>
+
+      {count > 0 && (
+        <div className="absolute inset-0 flex items-center justify-center z-50">
+          <span className="text-[150px] font-pixel text-green-400 drop-shadow-[8px_8px_0_black]">
+            {count}
+          </span>
+        </div>
+      )}
+
+      <div className="z-10 flex gap-12 justify-center w-full">
+        {activePlayers.map((p) => (
+          <QuestCharacter key={p.id} player={p} className="scale-125" />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Fase 3: Portais (Final)
+const Phase3Screen = () => {
+  const { activePlayers } = useGame();
+  const [count, setCount] = useState(5);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCount(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-purple-900">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_3.png')] bg-cover bg-center" />
+      
+      <div className="absolute top-32 w-full text-center z-20">
+        <h2 className="text-4xl text-purple-300 font-pixel animate-pulse">ESCOLHA O PORTAL!</h2>
+      </div>
+
+      {count > 0 && (
+        <div className="absolute inset-0 flex items-center justify-center z-50">
+          <span className="text-[150px] font-pixel text-purple-200 drop-shadow-[8px_8px_0_black]">
+            {count}
+          </span>
+        </div>
+      )}
+
+      <div className="z-10 flex gap-20 justify-center w-full">
+        {activePlayers.map((p) => (
+          <div key={p.id} className="flex flex-col items-center gap-4">
+            <div className="w-32 h-48 bg-purple-600/50 rounded-full blur-md animate-pulse border-4 border-white/50" />
+            <QuestCharacter player={p} className="scale-125 -mt-20" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Vencedor
 const WinnerScreen = () => {
   const { winner, resetGame } = useGame();
   const { playSound } = useSoundEffects();
 
   useEffect(() => {
     playSound('winner');
-  }, [playSound]);
+  }, []);
 
-  const handleReset = () => {
-    playSound('click');
-    resetGame();
-  };
-  
   if (!winner) return null;
 
   return (
-    <GameLayout>
-      <div className="flex flex-col items-center gap-8 animate-in zoom-in duration-700">
-        <h1 className="text-6xl md:text-8xl text-yellow-400 drop-shadow-[6px_6px_0_black] mb-4 text-center">
-          VENCEDOR!
+    <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-sky-400">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_top.png')] bg-cover bg-center" />
+      
+      {/* Confete (CSS Particles seria ideal, aqui simplificado) */}
+      <div className="absolute inset-0 pointer-events-none bg-[url('data:image/svg+xml;base64,...')] opacity-50" />
+
+      <div className="z-20 flex flex-col items-center gap-8 animate-in zoom-in duration-1000">
+        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] text-center">
+          CAMPEÃO DA QUEST!
         </h1>
         
-        <div className="relative scale-150 mb-12">
-          <div className="absolute -inset-20 bg-yellow-500/20 blur-xl rounded-full animate-pulse"></div>
-          <PlayerAvatar name={winner.name} image={winner.avatar} size="xl" />
-          <div className="absolute -top-12 left-1/2 -translate-x-1/2 text-6xl">👑</div>
+        <div className="relative scale-[3] my-12">
+          <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl animate-bounce">👑</div>
+          <QuestCharacter player={winner} action="idle" />
+          <div className="absolute bottom-0 w-full h-4 bg-black/30 rounded-full blur-sm" />
         </div>
 
-        <div className="card-pixel bg-yellow-600/80 p-8 text-center max-w-2xl">
-          <h2 className="text-3xl text-white mb-2">Parabéns, {winner.name}!</h2>
-          <p className="text-xl text-white">Você sobreviveu a todos os desafios da praia!</p>
+        <div className="bg-white/90 p-8 rounded-xl border-4 border-yellow-500 text-center shadow-xl">
+          <h2 className="text-4xl text-black font-pixel mb-2">{winner.name}</h2>
+          <p className="text-xl text-gray-600 font-pixel">Conquistou o Tesouro Supremo!</p>
         </div>
 
-        <Button onClick={handleReset} className="btn-pixel text-xl bg-white text-black mt-12">
+        <Button onClick={resetGame} className="btn-pixel text-xl bg-white text-black mt-8 hover:bg-gray-100">
           JOGAR NOVAMENTE
         </Button>
       </div>
-    </GameLayout>
+    </div>
   );
 };
-
-// Helper function for cn if not imported
-import { cn } from '@/lib/utils';
 
 export default function Home() {
   const { currentStage, isLoading } = useGame();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white font-pixel">
-        CARREGANDO...
-      </div>
-    );
+    return <div className="min-h-screen bg-black flex items-center justify-center text-white font-pixel">CARREGANDO...</div>;
   }
 
   switch (currentStage) {
-    case 'START':
-      return <StartScreen />;
-    case 'PLAYERS_INTRO':
-      return <PlayersIntroScreen />;
-    case 'MINIGAME_ANNOUNCE':
-      return <MinigameAnnounceScreen />;
-    case 'MINIGAME_PLAY':
-      return <MinigamePlayScreen />;
-    case 'ELIMINATION_SUSPENSE':
-      return <EliminationSuspenseScreen />;
-    case 'ELIMINATION_REVEAL':
-      return <EliminationRevealScreen />;
-    case 'WINNER':
-      return <WinnerScreen />;
-    default:
-      return <StartScreen />;
+    case 'START': return <StartScreen />;
+    case 'INTRO': return <IntroScreen />;
+    case 'PHASE_1': return <Phase1Screen />;
+    case 'TRANSITION_1': return <TransitionScreen stage={1} />;
+    case 'PHASE_2': return <Phase2Screen />;
+    case 'TRANSITION_2': return <TransitionScreen stage={2} />;
+    case 'PHASE_3': return <Phase3Screen />;
+    case 'WINNER': return <WinnerScreen />;
+    default: return <StartScreen />;
   }
 }

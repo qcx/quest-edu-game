@@ -8,12 +8,13 @@ export const BackgroundMusic = () => {
   useEffect(() => {
     if (!audioRef.current) return;
 
-    // Tocar música APENAS durante a fase de competição ativa
-    const shouldPlay = !isMuted && currentStage === 'MINIGAME_PLAY';
+    // Tocar música durante as fases de ação e introdução
+    const activeStages = ['INTRO', 'PHASE_1', 'PHASE_2', 'PHASE_3'];
+    const shouldPlay = !isMuted && activeStages.includes(currentStage);
 
     if (shouldPlay) {
       if (audioRef.current.paused) {
-        audioRef.current.volume = 0.4;
+        audioRef.current.volume = 0.3;
         audioRef.current.play().catch(e => console.log("Music play error:", e));
       }
     } else {
@@ -24,6 +25,6 @@ export const BackgroundMusic = () => {
     }
   }, [currentStage, isMuted]);
 
-  // Usar a nova música de competição (loop tenso/rápido)
+  // Usar música de aventura leve
   return <audio ref={audioRef} loop src="/sounds/music_competition.wav" />;
 };

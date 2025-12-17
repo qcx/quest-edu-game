@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
 
 // Tipos
 export type Player = {
@@ -6,87 +6,73 @@ export type Player = {
   name: string;
   avatar: string;
   isEliminated: boolean;
-  performance?: number; // 0 a 100, onde 0 é eliminado
+  eliminationStage?: number; // 1, 2, 3 (onde 3 é a final)
+  eliminationGag?: string; // 'trip', 'slime', 'chicken', 'mimic', etc.
+  characterType?: 'mage' | 'warrior' | 'rogue' | 'archer' | 'bard'; // Novo: tipo de personagem
 };
 
-export type GameStage = 'START' | 'PLAYERS_INTRO' | 'MINIGAME_ANNOUNCE' | 'MINIGAME_PLAY' | 'ELIMINATION_SUSPENSE' | 'ELIMINATION_REVEAL' | 'WINNER';
-
-export type Minigame = {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-};
+export type GameStage = 'START' | 'INTRO' | 'PHASE_1' | 'TRANSITION_1' | 'PHASE_2' | 'TRANSITION_2' | 'PHASE_3' | 'WINNER';
 
 interface GameContextType {
   players: Player[];
   activePlayers: Player[];
   currentStage: GameStage;
-  currentMinigame: Minigame | null;
-  eliminatedPlayer: Player | null;
   winner: Player | null;
+  eliminatedPlayer: Player | null; // Jogador eliminado na fase ATUAL
   isMuted: boolean;
   toggleMute: () => void;
   startGame: () => void;
-  nextStage: () => void;
   resetGame: () => void;
   isLoading: boolean;
-  updatePlayerPerformance: (playerId: number, performance: number) => void;
+  autoPlay: boolean;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
-const MINIGAMES: Minigame[] = [
-  {
-    id: 'coconut_lift',
-    name: 'Levantamento de Coco',
-    description: 'Quem aguenta mais peso tropical?',
-    image: '/images/minigame_coconut_lift.png'
-  },
-  {
-    id: 'sand_run',
-    name: 'Corrida na Areia',
-    description: 'Pernas pra que te quero!',
-    image: '/images/minigame_sand_run.png'
-  },
-  {
-    id: 'beach_flex',
-    name: 'Flexão Praiana',
-    description: 'Fortalecendo o core para o verão!',
-    image: '/images/minigame_coconut_lift.png' // Reusing for now
-  },
-  {
-    id: 'tug_of_war',
-    name: 'Cabo de Guerra',
-    description: 'Força bruta na areia!',
-    image: '/images/minigame_sand_run.png' // Reusing for now
-  }
-];
+// Configuração das Fases (Duração em ms)
+const STAGE_DURATIONS = {
+  START: 0, // Manual start
+  INTRO: 6000,
+  PHASE_1: 8000,
+  TRANSITION_1: 4000,
+  PHASE_2: 8000,
+  TRANSITION_2: 4000,
+  PHASE_3: 10000,
+  WINNER: 15000 // Loop
+};
+
+const CHARACTER_TYPES = ['mage', 'warrior', 'rogue', 'archer', 'bard'] as const;
+const ELIMINATION_GAGS = ['trip', 'slime', 'chicken', 'mimic', 'abduction', 'sleep', 'wind', 'banana', 'ice', 'wall'];
 
 export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [players, setPlayers] = useState<Player[]>([]);
   const [currentStage, setCurrentStage] = useState<GameStage>('START');
-  const [currentMinigame, setCurrentMinigame] = useState<Minigame | null>(null);
-  const [eliminatedPlayer, setEliminatedPlayer] = useState<Player | null>(null);
   const [winner, setWinner] = useState<Player | null>(null);
+  const [eliminatedPlayer, setEliminatedPlayer] = useState<Player | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
+  
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const toggleMute = () => setIsMuted(prev => !prev);
 
-  const updatePlayerPerformance = (playerId: number, performance: number) => {
-    setPlayers(prev => prev.map(p => 
-      p.id === playerId ? { ...p, performance } : p
-    ));
-  };
-
-  // Carregar jogadores do JSON
+  // Carregar jogadores e atribuir classes aleatórias
   useEffect(() => {
     const fetchPlayers = async () => {
       try {
         const response = await fetch('/players.json');
         const data = await response.json();
-        const playersWithStatus = data.players.map((p: any) => ({ ...p, isEliminated: false }));
+        
+        // Embaralhar classes para distribuir entre os jogadores
+        const shuffledClasses = [...CHARACTER_TYPES].sort(() => Math.random() - 0.5);
+        
+        const playersWithStatus = data.players.map((p: any, index: number) => ({
+          ...p,
+          isEliminated: false,
+          characterType: shuffledClasses[index % shuffledClasses.length]
+        }));
+        
         setPlayers(playersWithStatus);
       } catch (error) {
         console.error("Erro ao carregar jogadores:", error);
@@ -100,110 +86,132 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   const activePlayers = players.filter(p => !p.isEliminated);
 
-  const startGame = () => {
-    // Resetar status de eliminação
-    const resetPlayers = players.map(p => ({ ...p, isEliminated: false }));
-    setPlayers(resetPlayers);
-    setWinner(null);
-    setEliminatedPlayer(null);
-    setCurrentStage('PLAYERS_INTRO');
-  };
+  // Lógica de Sorteio Antecipado (Scripted Fate)
+  const scriptGameOutcome = (currentPlayers: Player[]) => {
+    // 1. Escolher Vencedor
+    const shuffled = [...currentPlayers].sort(() => Math.random() - 0.5);
+    const winner = shuffled[0];
+    const losers = shuffled.slice(1);
 
-  const pickRandomMinigame = () => {
-    const randomIndex = Math.floor(Math.random() * MINIGAMES.length);
-    setCurrentMinigame(MINIGAMES[randomIndex]);
-  };
-
-  const eliminateLowestPerformancePlayer = () => {
-    if (activePlayers.length <= 1) return;
-
-    // Encontrar jogador com menor performance
-    // Se performance não estiver definida, fallback para aleatório (mas idealmente deve ser setada no minigame)
-    let playerToEliminate = activePlayers[0];
-    let minPerformance = 101;
-
-    activePlayers.forEach(p => {
-      const perf = p.performance !== undefined ? p.performance : Math.random() * 100;
-      if (perf < minPerformance) {
-        minPerformance = perf;
-        playerToEliminate = p;
+    // 2. Definir Ordem de Eliminação (Quem sai na Fase 1, Fase 2, Fase 3)
+    // Fase 1: Elimina 1 (restam 4) -> Se tivermos 5 jogadores
+    // Fase 2: Elimina 1 (restam 3)
+    // Fase 3: Elimina 2 (resta 1 - Vencedor)
+    
+    // Atribuir metadados de eliminação
+    const scriptedPlayers = currentPlayers.map(p => {
+      if (p.id === winner.id) {
+        return { ...p, isEliminated: false };
       }
+      
+      const loserIndex = losers.findIndex(l => l.id === p.id);
+      let stage = 1;
+      if (loserIndex === 0) stage = 1; // Primeiro a sair
+      else if (loserIndex === 1) stage = 2; // Segundo a sair
+      else stage = 3; // Sai na final (pode ter mais de um se tiver muitos jogadores)
+
+      return {
+        ...p,
+        isEliminated: false, // Começa vivo
+        eliminationStage: stage,
+        eliminationGag: ELIMINATION_GAGS[Math.floor(Math.random() * ELIMINATION_GAGS.length)]
+      };
     });
-    
-    setEliminatedPlayer(playerToEliminate);
-    
-    // Atualizar lista de jogadores
-    setPlayers(prev => prev.map(p => 
-      p.id === playerToEliminate.id ? { ...p, isEliminated: true } : p
-    ));
+
+    setPlayers(scriptedPlayers);
+    setWinner(winner);
   };
 
-  const nextStage = () => {
-    switch (currentStage) {
-      case 'START':
-        startGame();
-        break;
-      case 'PLAYERS_INTRO':
-        pickRandomMinigame();
-        setCurrentStage('MINIGAME_ANNOUNCE');
-        break;
-      case 'MINIGAME_ANNOUNCE':
-        setCurrentStage('MINIGAME_PLAY');
-        break;
-      case 'MINIGAME_PLAY':
-        setCurrentStage('ELIMINATION_SUSPENSE');
-        break;
-      case 'ELIMINATION_SUSPENSE':
-        eliminateLowestPerformancePlayer();
-        setCurrentStage('ELIMINATION_REVEAL');
-        break;
-      case 'ELIMINATION_REVEAL':
-        // Verificar se temos um vencedor
-        const remaining = players.filter(p => !p.isEliminated && p.id !== eliminatedPlayer?.id); // Check against current state logic
-        // Nota: activePlayers é derivado do state, então na próxima renderização estará atualizado.
-        // Mas aqui precisamos saber quantos SOBRARAM após a eliminação que acabamos de fazer.
-        // O setPlayers é assíncrono, então activePlayers ainda não atualizou aqui dentro.
-        // Vamos usar a lógica: se tínhamos N ativos, e eliminamos 1, agora temos N-1.
-        
-        if (activePlayers.length - 1 <= 1) {
-          // Encontrar o vencedor (o único que não foi eliminado e não é o eliminado atual)
-          const winnerPlayer = players.find(p => !p.isEliminated && p.id !== eliminatedPlayer?.id);
-          setWinner(winnerPlayer || null);
-          setCurrentStage('WINNER');
-        } else {
-          // Nova rodada
-          pickRandomMinigame();
-          setCurrentStage('MINIGAME_ANNOUNCE');
-        }
-        break;
-      case 'WINNER':
-        setCurrentStage('START');
-        break;
-    }
+  const startGame = () => {
+    if (players.length < 2) return;
+    
+    scriptGameOutcome(players);
+    setCurrentStage('INTRO');
+    setAutoPlay(true);
+    setEliminatedPlayer(null);
   };
 
   const resetGame = () => {
     setCurrentStage('START');
     setWinner(null);
     setEliminatedPlayer(null);
+    setAutoPlay(false);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    
+    // Resetar status visual
     setPlayers(prev => prev.map(p => ({ ...p, isEliminated: false })));
   };
+
+  // Sequenciador Automático de Fases
+  useEffect(() => {
+    if (!autoPlay) return;
+
+    const advance = () => {
+      setCurrentStage(prev => {
+        switch (prev) {
+          case 'INTRO': return 'PHASE_1';
+          case 'PHASE_1': return 'TRANSITION_1';
+          case 'TRANSITION_1': return 'PHASE_2';
+          case 'PHASE_2': return 'TRANSITION_2';
+          case 'TRANSITION_2': return 'PHASE_3';
+          case 'PHASE_3': return 'WINNER';
+          case 'WINNER': return 'WINNER'; // Fica no loop
+          default: return 'START';
+        }
+      });
+    };
+
+    const duration = STAGE_DURATIONS[currentStage];
+    if (duration > 0 && currentStage !== 'WINNER') {
+      timerRef.current = setTimeout(advance, duration);
+    }
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [currentStage, autoPlay]);
+
+  // Efeitos colaterais de mudança de fase (Eliminações)
+  useEffect(() => {
+    if (currentStage === 'TRANSITION_1') {
+      // Eliminar quem estava marcado para sair na fase 1
+      const victim = players.find(p => p.eliminationStage === 1);
+      if (victim) {
+        setEliminatedPlayer(victim);
+        setPlayers(prev => prev.map(p => p.id === victim.id ? { ...p, isEliminated: true } : p));
+      }
+    }
+    else if (currentStage === 'TRANSITION_2') {
+      // Eliminar quem estava marcado para sair na fase 2
+      const victim = players.find(p => p.eliminationStage === 2);
+      if (victim) {
+        setEliminatedPlayer(victim);
+        setPlayers(prev => prev.map(p => p.id === victim.id ? { ...p, isEliminated: true } : p));
+      }
+    }
+    else if (currentStage === 'WINNER') {
+      // Eliminar restantes (Fase 3)
+      const victims = players.filter(p => p.eliminationStage === 3);
+      if (victims.length > 0) {
+        setEliminatedPlayer(victims[0]); // Apenas para mostrar o último eliminado se quiser
+        setPlayers(prev => prev.map(p => p.eliminationStage === 3 ? { ...p, isEliminated: true } : p));
+      }
+    }
+  }, [currentStage]); // Dependência apenas do estágio para evitar loops
 
   return (
     <GameContext.Provider value={{
       players,
       activePlayers,
       currentStage,
-      currentMinigame,
-      eliminatedPlayer,
       winner,
+      eliminatedPlayer,
       isMuted,
       toggleMute,
       startGame,
-      nextStage,
       resetGame,
       isLoading,
-      updatePlayerPerformance
+      autoPlay
     }}>
       {children}
     </GameContext.Provider>
