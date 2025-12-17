@@ -5,7 +5,7 @@ import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { PlayerAnimator } from '@/components/PlayerAnimator';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 const StartScreen = () => {
   const { startGame } = useGame();
@@ -89,82 +89,86 @@ const MinigamePlayScreen = () => {
   const { playSound } = useSoundEffects();
   const [timeLeft, setTimeLeft] = React.useState(30);
   const totalTime = 30;
+  
+  // Refs para evitar dependências em useEffects que causam loops
+  const nextStageRef = useRef(nextStage);
+  const playSoundRef = useRef(playSound);
+  const activePlayersRef = useRef(activePlayers);
+  const updatePerfRef = useRef(updatePlayerPerformance);
+  const currentMinigameRef = useRef(currentMinigame);
 
-  // Inicializar performance
+  // Atualizar refs quando props mudam
   useEffect(() => {
-    activePlayers.forEach(p => updatePlayerPerformance(p.id, 100));
+    nextStageRef.current = nextStage;
+    playSoundRef.current = playSound;
+    activePlayersRef.current = activePlayers;
+    updatePerfRef.current = updatePlayerPerformance;
+    currentMinigameRef.current = currentMinigame;
+  }, [nextStage, playSound, activePlayers, updatePlayerPerformance, currentMinigame]);
+
+  // Inicializar performance apenas uma vez ao montar
+  useEffect(() => {
+    activePlayersRef.current.forEach(p => updatePerfRef.current(p.id, 100));
+    playSoundRef.current('whistle');
   }, []);
 
+  // Timer e Lógica do Jogo
   useEffect(() => {
-    // Toca apito no início
-    playSound('whistle');
-
-    // Timer regressivo
     const timerInterval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timerInterval);
-          // Transição automática quando o tempo acaba
-          playSound('whistle'); // Apito final
-          // Pular a tela de suspense e ir direto para revelação (que agora mostra o eliminado por performance)
-          // Precisamos garantir que o GameContext pule o estágio ELIMINATION_SUSPENSE
-          // Como nextStage segue a ordem fixa, vamos precisar ajustar o fluxo no contexto ou chamar nextStage duas vezes se necessário
-          // Mas o ideal é que o nextStage saiba lidar com isso. Vamos assumir que nextStage vai para SUSPENSE, 
-          // e o SUSPENSE vai auto-avançar imediatamente ou vamos alterar o fluxo no contexto depois.
-          // Por enquanto, vamos manter nextStage() e alterar o comportamento do SUSPENSE para ser instantâneo ou removido.
-          setTimeout(() => nextStage(), 1000); 
+          playSoundRef.current('whistle');
+          setTimeout(() => nextStageRef.current(), 1000);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
 
-    // Simulação de Performance Dinâmica
     const performanceInterval = setInterval(() => {
-      activePlayers.forEach(p => {
-        // Variação aleatória de cansaço (-5 a +2 de stamina)
+      activePlayersRef.current.forEach(p => {
         const change = Math.random() * 7 - 5; 
         const currentPerf = p.performance !== undefined ? p.performance : 100;
         let newPerf = Math.max(0, Math.min(100, currentPerf + change));
         
-        // Nos últimos 10 segundos, o cansaço aumenta drasticamente para alguns
-        if (timeLeft < 10 && Math.random() > 0.7) {
+        // Acesso direto ao estado anterior de timeLeft não é possível aqui sem ref ou dependência
+        // Simplificação: cansaço aleatório extra
+        if (Math.random() > 0.8) {
            newPerf -= 5;
         }
         
-        updatePlayerPerformance(p.id, newPerf);
+        updatePerfRef.current(p.id, newPerf);
       });
     }, 500);
 
-    // Loop de sons de ambiente baseados no minigame
     const sfxInterval = setInterval(() => {
-      if (timeLeft > 0) {
-        if (Number(currentMinigame?.id) === 1) playSound('grunt'); // Levantamento de peso
-        if (Number(currentMinigame?.id) === 2) playSound('step');  // Corrida
-        if (Number(currentMinigame?.id) === 3) playSound('grunt'); // Flexão
-      }
+      const minigameId = currentMinigameRef.current?.id;
+      if (minigameId === 'coconut_lift') playSoundRef.current('grunt');
+      if (minigameId === 'sand_run') playSoundRef.current('step');
+      if (minigameId === 'beach_flex') playSoundRef.current('grunt');
     }, 2000);
 
     return () => {
       clearInterval(timerInterval);
-      clearInterval(sfxInterval);
       clearInterval(performanceInterval);
+      clearInterval(sfxInterval);
     };
-  }, [currentMinigame, playSound, nextStage, timeLeft, activePlayers, updatePlayerPerformance]);
+  }, []); // Dependências vazias para rodar apenas uma vez e evitar re-renders
 
-  // Mapeia o ID do minigame para a ação correspondente do PlayerAnimator
-  const getActionForMinigame = (minigameId: number): 'idle' | 'lift' | 'run' | 'pushup' => {
+  // Mapeia o ID do minigame para a ação correspondente
+  const getActionForMinigame = (minigameId: string): 'idle' | 'lift' | 'run' | 'pushup' => {
     switch (minigameId) {
-      case 1: return 'lift'; // Levantamento de Coco
-      case 2: return 'run';  // Corrida na Areia
-      case 3: return 'pushup'; // Flexões de Praia
+      case 'coconut_lift': return 'lift';
+      case 'sand_run': return 'run';
+      case 'beach_flex': return 'pushup';
       default: return 'idle';
     }
   };
   
   if (!currentMinigame) return null;
 
-  const action = getActionForMinigame(Number(currentMinigame.id));
+  const action = getActionForMinigame(currentMinigame.id);
   const progressPercentage = (timeLeft / totalTime) * 100;
 
   return (
@@ -209,16 +213,18 @@ const MinigamePlayScreen = () => {
   );
 };
 
-// Tela de Suspense agora é apenas um pass-through rápido ou removida
 const EliminationSuspenseScreen = () => {
   const { nextStage } = useGame();
 
-  // Avança imediatamente para a revelação (que calculará quem perdeu por performance)
+  // Avança imediatamente para a revelação
   React.useEffect(() => {
-    nextStage();
+    const timer = setTimeout(() => {
+      nextStage();
+    }, 100); // Pequeno delay para garantir renderização limpa
+    return () => clearTimeout(timer);
   }, [nextStage]);
 
-  return null; // Não renderiza nada, apenas transição lógica
+  return null;
 };
 
 const EliminationRevealScreen = () => {
