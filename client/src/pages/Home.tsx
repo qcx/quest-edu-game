@@ -186,6 +186,7 @@ const Phase1Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
+  const [panicStartTime, setPanicStartTime] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -193,6 +194,11 @@ const Phase1Screen = () => {
         if (prev > 1) {
           playSound('click');
           return prev - 1;
+        }
+        if (prev === 1) {
+          // Quando o contador chega a 0 (início do pânico)
+          setPanicStartTime(Date.now());
+          return 0;
         }
         return 0;
       });
@@ -207,7 +213,8 @@ const Phase1Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_1.png"
       count={count}
       message={count === 0 ? "O CHÃO É LAVA!" : undefined}
-      duration={STAGE_DURATIONS.PHASE_1}
+      panicStartTime={panicStartTime}
+      panicDuration={STAGE_DURATIONS.PHASE_1}
     />
   );
 };
@@ -263,6 +270,7 @@ const Phase2Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
+  const [panicStartTime, setPanicStartTime] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -270,6 +278,10 @@ const Phase2Screen = () => {
         if (prev > 1) {
           playSound('click');
           return prev - 1;
+        }
+        if (prev === 1) {
+          setPanicStartTime(Date.now());
+          return 0;
         }
         return 0;
       });
@@ -284,7 +296,8 @@ const Phase2Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_2.png"
       count={count}
       message={count === 0 ? "ÁCIDO CORROSIVO!" : undefined}
-      duration={STAGE_DURATIONS.PHASE_2}
+      panicStartTime={panicStartTime}
+      panicDuration={STAGE_DURATIONS.PHASE_2}
     />
   );
 };
@@ -294,6 +307,7 @@ const Phase3Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
+  const [panicStartTime, setPanicStartTime] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -301,6 +315,10 @@ const Phase3Screen = () => {
         if (prev > 1) {
           playSound('click');
           return prev - 1;
+        }
+        if (prev === 1) {
+          setPanicStartTime(Date.now());
+          return 0;
         }
         return 0;
       });
@@ -315,7 +333,8 @@ const Phase3Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_ice.png"
       count={count}
       message={count === 0 ? "VENTANIA GÉLIDA!" : undefined}
-      duration={STAGE_DURATIONS.PHASE_3}
+      panicStartTime={panicStartTime}
+      panicDuration={STAGE_DURATIONS.PHASE_3}
     />
   );
 };
@@ -325,6 +344,7 @@ const Phase4Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
+  const [panicStartTime, setPanicStartTime] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -332,6 +352,10 @@ const Phase4Screen = () => {
         if (prev > 1) {
           playSound('click');
           return prev - 1;
+        }
+        if (prev === 1) {
+          setPanicStartTime(Date.now());
+          return 0;
         }
         return 0;
       });
@@ -346,7 +370,8 @@ const Phase4Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_4.png"
       count={count}
       message={count === 0 ? "DUELO FINAL!" : undefined}
-      duration={STAGE_DURATIONS.PHASE_4}
+      panicStartTime={panicStartTime}
+      panicDuration={STAGE_DURATIONS.PHASE_4}
     />
   );
 };
