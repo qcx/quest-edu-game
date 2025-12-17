@@ -249,3 +249,39 @@
     image-rendering: crisp-edges;
   }
 }
+
+@layer utilities {
+  .animate-bounce-slow {
+    animation: bounce-slow 2s infinite;
+  }
+  .animate-pulse-fast {
+    animation: pulse-fast 0.5s infinite;
+  }
+  .animate-run {
+    animation: run-side 0.8s infinite alternate;
+  }
+  .animate-pushup {
+    animation: pushup 1s infinite;
+  }
+}
+
+@keyframes bounce-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes pulse-fast {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes run-side {
+  0% { transform: translateX(-5px) rotate(-5deg); }
+  100% { transform: translateX(5px) rotate(5deg); }
+}
+
+@keyframes pushup {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+  100% { transform: translateY(0); }
+}

@@ -2,6 +2,7 @@ import React from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { GameLayout } from '@/components/GameLayout';
 import { PlayerAvatar } from '@/components/PlayerAvatar';
+import { PlayerAnimator } from '@/components/PlayerAnimator';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { useEffect } from 'react';
@@ -84,11 +85,32 @@ const MinigameAnnounceScreen = () => {
 };
 
 const MinigamePlayScreen = () => {
-  const { currentMinigame, nextStage } = useGame();
+  const { currentMinigame, nextStage, activePlayers } = useGame();
   const { playSound } = useSoundEffects();
 
-  // Música de fundo é controlada pelo BackgroundMusic.tsx
-  // Aqui apenas gerenciamos a transição
+  useEffect(() => {
+    // Toca apito no início
+    playSound('whistle');
+
+    // Loop de sons de ambiente baseados no minigame
+    const interval = setInterval(() => {
+      if (Number(currentMinigame?.id) === 1) playSound('grunt'); // Levantamento de peso
+      if (Number(currentMinigame?.id) === 2) playSound('step');  // Corrida
+      if (Number(currentMinigame?.id) === 3) playSound('grunt'); // Flexão
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [currentMinigame, playSound]);
+
+  // Mapeia o ID do minigame para a ação correspondente do PlayerAnimator
+  const getActionForMinigame = (minigameId: number): 'idle' | 'lift' | 'run' | 'pushup' => {
+    switch (minigameId) {
+      case 1: return 'lift'; // Levantamento de Coco
+      case 2: return 'run';  // Corrida na Areia
+      case 3: return 'pushup'; // Flexões de Praia
+      default: return 'idle';
+    }
+  };
 
   const handleNext = () => {
     playSound('click');
@@ -97,22 +119,31 @@ const MinigamePlayScreen = () => {
   
   if (!currentMinigame) return null;
 
+  const action = getActionForMinigame(Number(currentMinigame.id));
+
   return (
     <GameLayout title={currentMinigame.name}>
-      <div className="flex flex-col items-center gap-8">
-        <div className="w-full max-w-4xl aspect-video border-4 border-white shadow-[8px_8px_0_black] overflow-hidden bg-sky-300 relative">
-          <img 
-            src={currentMinigame.image} 
-            alt={currentMinigame.name} 
-            className="w-full h-full object-cover pixelated"
-          />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-6xl font-bold text-white drop-shadow-[4px_4px_0_black] animate-pulse">
-              COMPETINDO...
-            </span>
+      <div className="flex flex-col items-center gap-8 w-full">
+        {/* Arena de Competição */}
+        <div className="w-full max-w-6xl min-h-[400px] bg-yellow-200/20 rounded-xl border-4 border-white/50 p-8 relative overflow-hidden">
+          {/* Grid de Jogadores Animados */}
+          <div className="flex flex-wrap justify-center gap-12 items-end h-full pb-8">
+            {activePlayers.map((player, index) => (
+              <div key={player.id} className="flex flex-col items-center gap-2 animate-in slide-in-from-bottom duration-500" style={{ animationDelay: `${index * 100}ms` }}>
+                <PlayerAnimator 
+                  avatarUrl={player.avatar} 
+                  action={action} 
+                  className="scale-125"
+                />
+                <span className="font-pixel text-white text-shadow-sm bg-black/50 px-2 rounded text-sm">
+                  {player.name}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
-        <Button onClick={handleNext} className="btn-pixel text-xl bg-destructive text-destructive-foreground">
+
+        <Button onClick={handleNext} className="btn-pixel text-xl bg-destructive text-destructive-foreground animate-pulse">
           QUEM VAI SAIR?
         </Button>
       </div>
@@ -168,8 +199,6 @@ const EliminationRevealScreen = () => {
   const { playSound } = useSoundEffects();
 
   useEffect(() => {
-    // Tocar suspense antes da revelação (simulado aqui, idealmente seria uma fase separada de suspense)
-    // Como já estamos na tela de revelação, tocamos o som de eliminação direto
     playSound('elimination');
   }, [playSound]);
 
