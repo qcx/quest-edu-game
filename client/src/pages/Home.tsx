@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useGame, Player } from '@/contexts/GameContext';
+import { useGame, Player, STAGE_DURATIONS } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { cn } from '@/lib/utils';
@@ -207,6 +207,7 @@ const Phase1Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_1.png"
       count={count}
       message={count === 0 ? "O CHÃO É LAVA!" : undefined}
+      duration={STAGE_DURATIONS.PHASE_1}
     />
   );
 };
@@ -283,6 +284,7 @@ const Phase2Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_2.png"
       count={count}
       message={count === 0 ? "ÁCIDO CORROSIVO!" : undefined}
+      duration={STAGE_DURATIONS.PHASE_2}
     />
   );
 };
@@ -313,6 +315,7 @@ const Phase3Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_ice.png"
       count={count}
       message={count === 0 ? "VENTANIA GÉLIDA!" : undefined}
+      duration={STAGE_DURATIONS.PHASE_3}
     />
   );
 };
@@ -343,6 +346,7 @@ const Phase4Screen = () => {
       backgroundSrc="/images/backgrounds/tower_level_4.png"
       count={count}
       message={count === 0 ? "DUELO FINAL!" : undefined}
+      duration={STAGE_DURATIONS.PHASE_4}
     />
   );
 };

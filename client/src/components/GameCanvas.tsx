@@ -8,6 +8,7 @@ interface GameCanvasProps {
   overlaySrc?: string; // Para efeitos como lava ou neblina
   count?: number; // Contador regressivo
   message?: string; // Mensagem de eliminação ou aviso
+  duration?: number; // Duração total da fase em ms
 }
 
 // Tipos de Partículas
@@ -27,7 +28,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   backgroundSrc, 
   overlaySrc,
   count,
-  message 
+  message,
+  duration
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestRef = useRef<number>(0);
@@ -252,6 +254,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.restore();
       }
 
+      // 6. Renderizar Barra de Progresso (Se houver duração e contador)
+      if (duration && count !== undefined && count > 0) {
+        const barWidth = canvas.width * 0.6;
+        const barHeight = 20;
+        const barX = (canvas.width - barWidth) / 2;
+        const barY = 50;
+        
+        // Fundo da barra
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.fillRect(barX, barY, barWidth, barHeight);
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(barX, barY, barWidth, barHeight);
+
+        // Progresso
+        // count é em segundos, duration é em ms
+        // Assumindo que count é atualizado a cada segundo, mas para suavidade ideal precisaríamos do tempo real
+        // Como count é inteiro, a barra vai pular. Para suavizar, precisaríamos passar o tempo decorrido exato.
+        // Por enquanto, vamos usar o count relativo à duração total aproximada (duration / 1000)
+        
+        const totalSeconds = duration / 1000;
+        const progress = count / totalSeconds;
+        
+        // Cor da barra muda com o tempo (Verde -> Amarelo -> Vermelho)
+        let barColor = '#00ff00';
+        if (progress < 0.3) barColor = '#ff0000';
+        else if (progress < 0.6) barColor = '#ffff00';
+
+        ctx.fillStyle = barColor;
+        ctx.fillRect(barX + 2, barY + 2, (barWidth - 4) * progress, barHeight - 4);
+      }
+
       requestRef.current = requestAnimationFrame(render);
     };
 
@@ -261,7 +295,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       window.removeEventListener('resize', resizeCanvas);
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
-  }, [players, stage, backgroundSrc, overlaySrc, count, message]);
+  }, [players, stage, backgroundSrc, overlaySrc, count, message, duration]);
 
   return <canvas ref={canvasRef} className="absolute inset-0 z-10" />;
 };

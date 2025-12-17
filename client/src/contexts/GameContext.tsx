@@ -45,7 +45,7 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 // Configuração das Fases (Duração em ms)
 // 0 = Manual (Espera Espaço/Enter)
 // >0 = Automático (Avança após X ms)
-const STAGE_DURATIONS: Record<GameStage, number> = {
+export const STAGE_DURATIONS: Record<GameStage, number> = {
   START: 0,
   INTRO: 0, // Manual
   EXPLANATION: 0, // Manual
