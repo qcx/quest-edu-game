@@ -5,10 +5,10 @@ export type Player = {
   id: number;
   name: string;
   avatar: string;
+  sprite: string; // Novo: sprite específico do jogador
   isEliminated: boolean;
   eliminationStage?: number; // 1, 2, 3 (onde 3 é a final)
   eliminationGag?: string; // 'trip', 'slime', 'chicken', 'mimic', etc.
-  characterType?: 'mage' | 'warrior' | 'rogue' | 'archer' | 'bard'; // Novo: tipo de personagem
 };
 
 export type GameStage = 'START' | 'INTRO' | 'PHASE_1' | 'TRANSITION_1' | 'PHASE_2' | 'TRANSITION_2' | 'PHASE_3' | 'WINNER';
@@ -32,7 +32,7 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 // Configuração das Fases (Duração em ms)
 const STAGE_DURATIONS = {
   START: 0, // Manual start
-  INTRO: 6000,
+  INTRO: 8000, // Aumentado para dar tempo de ver os campeões
   PHASE_1: 8000,
   TRANSITION_1: 4000,
   PHASE_2: 8000,
@@ -41,8 +41,17 @@ const STAGE_DURATIONS = {
   WINNER: 15000 // Loop
 };
 
-const CHARACTER_TYPES = ['mage', 'warrior', 'rogue', 'archer', 'bard'] as const;
 const ELIMINATION_GAGS = ['trip', 'slime', 'chicken', 'mimic', 'abduction', 'sleep', 'wind', 'banana', 'ice', 'wall'];
+
+// Mapeamento de Sprites por Nome (Normalizado)
+const PLAYER_SPRITES: Record<string, string> = {
+  'lucas': '/images/sprites/hero_lucas.png',
+  'pamela': '/images/sprites/hero_pamela.png',
+  'pâmela': '/images/sprites/hero_pamela.png',
+  'jordania': '/images/sprites/hero_jordania.png',
+  'stefani': '/images/sprites/hero_stefani.png',
+  'kaique': '/images/sprites/hero_kaique.png'
+};
 
 export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -57,21 +66,24 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   const toggleMute = () => setIsMuted(prev => !prev);
 
-  // Carregar jogadores e atribuir classes aleatórias
+  // Carregar jogadores e atribuir sprites específicos
   useEffect(() => {
     const fetchPlayers = async () => {
       try {
         const response = await fetch('/players.json');
         const data = await response.json();
         
-        // Embaralhar classes para distribuir entre os jogadores
-        const shuffledClasses = [...CHARACTER_TYPES].sort(() => Math.random() - 0.5);
-        
-        const playersWithStatus = data.players.map((p: any, index: number) => ({
-          ...p,
-          isEliminated: false,
-          characterType: shuffledClasses[index % shuffledClasses.length]
-        }));
+        const playersWithStatus = data.players.map((p: any) => {
+          const normalizedName = p.name.toLowerCase();
+          // Fallback para Lucas se não encontrar sprite específico
+          const sprite = PLAYER_SPRITES[normalizedName] || '/images/sprites/hero_lucas.png';
+          
+          return {
+            ...p,
+            isEliminated: false,
+            sprite: sprite
+          };
+        });
         
         setPlayers(playersWithStatus);
       } catch (error) {

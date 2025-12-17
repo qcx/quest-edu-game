@@ -1,53 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import { useGame, Player } from '@/contexts/GameContext';
-import { GameLayout } from '@/components/GameLayout';
-import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { cn } from '@/lib/utils';
 
 // Componente de Sprite do Personagem (Quest Style)
-const QuestCharacter = ({ player, action = 'idle', className }: { player: Player, action?: string, className?: string }) => {
-  // Mapeamento de corpos baseado na classe
-  const bodySprites = {
-    mage: '/images/sprites/char_mage.png',
-    warrior: '/images/sprites/char_warrior.png',
-    rogue: '/images/sprites/char_mage.png', // Fallback
-    archer: '/images/sprites/char_warrior.png', // Fallback
-    bard: '/images/sprites/char_mage.png', // Fallback
-  };
-
-  const spriteSrc = bodySprites[player.characterType || 'mage'];
-
+const QuestCharacter = ({ player, action = 'idle', className, showName = true }: { player: Player, action?: string, className?: string, showName?: boolean }) => {
   return (
     <div className={cn("relative flex flex-col items-center transition-all duration-500", className)}>
       {/* Nome */}
-      <div className="mb-2 px-2 py-1 bg-black/70 rounded border border-white/20 backdrop-blur-sm z-20">
-        <span className="text-white font-pixel text-xs tracking-widest uppercase whitespace-nowrap">
-          {player.name}
-        </span>
-      </div>
+      {showName && (
+        <div className="mb-2 px-2 py-1 bg-black/70 rounded border border-white/20 backdrop-blur-sm z-20">
+          <span className="text-white font-pixel text-xs tracking-widest uppercase whitespace-nowrap">
+            {player.name}
+          </span>
+        </div>
+      )}
 
       {/* Container do Sprite */}
       <div className="relative w-32 h-32 flex items-end justify-center">
-        {/* Corpo */}
+        {/* Corpo (Sprite Completo) */}
         <img 
-          src={spriteSrc} 
-          alt="Character Body" 
+          src={player.sprite} 
+          alt={player.name} 
           className={cn("h-full object-contain pixelated relative z-10", 
             action === 'run' ? 'animate-run' : 'animate-bounce-slow'
           )}
         />
-
-        {/* Cabeça (Foto do Jogador) */}
-        {/* Ajuste de posição manual para encaixar no pescoço do sprite */}
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 w-12 h-12 rounded-full border-2 border-black overflow-hidden bg-skin">
-          <img 
-            src={player.avatar} 
-            alt={player.name} 
-            className="w-full h-full object-cover"
-          />
-        </div>
       </div>
     </div>
   );
@@ -81,27 +60,63 @@ const StartScreen = () => {
   );
 };
 
-// Tela de Introdução
+// Tela de Introdução (Meet the Champions)
 const IntroScreen = () => {
   const { players } = useGame();
   const { playSound } = useSoundEffects();
+  const [visibleIndex, setVisibleIndex] = useState(-1);
 
   useEffect(() => {
     playSound('announce');
-  }, []);
+    
+    // Revelar um por um
+    const interval = setInterval(() => {
+      setVisibleIndex(prev => {
+        if (prev < players.length - 1) {
+          playSound('click'); // Som de "pop" ao aparecer
+          return prev + 1;
+        }
+        return prev;
+      });
+    }, 1000); // 1 segundo por jogador
+
+    return () => clearInterval(interval);
+  }, [players.length]);
 
   return (
-    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-slate-800">
-      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_1.png')] bg-cover bg-center" />
+    <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-800">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_1.png')] bg-cover bg-center opacity-50" />
       
-      <div className="absolute top-20 z-20 bg-black/60 p-6 rounded-xl border-4 border-white">
-        <h2 className="text-4xl text-white font-pixel text-center">QUEM VAI CHEGAR AO TOPO?</h2>
+      <div className="absolute top-10 z-20 bg-black/60 p-4 rounded-xl border-4 border-white">
+        <h2 className="text-4xl text-white font-pixel text-center">OS CAMPEÕES</h2>
       </div>
 
-      <div className="z-10 flex gap-8 md:gap-16 items-end">
+      <div className="z-10 flex flex-wrap justify-center gap-8 md:gap-12 items-center max-w-6xl px-4">
         {players.map((p, i) => (
-          <div key={p.id} className="animate-in slide-in-from-bottom duration-700" style={{ animationDelay: `${i * 200}ms` }}>
-            <QuestCharacter player={p} className="scale-150" />
+          <div 
+            key={p.id} 
+            className={cn(
+              "flex flex-col items-center gap-4 transition-all duration-500",
+              i <= visibleIndex ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-50 translate-y-10"
+            )}
+          >
+            {/* Card de Apresentação */}
+            <div className="relative bg-slate-900/80 p-4 rounded-lg border-2 border-yellow-500/50 flex flex-col items-center w-48">
+              {/* Foto Real */}
+              <div className="w-20 h-20 rounded-full border-2 border-white overflow-hidden mb-4 shadow-lg">
+                <img src={p.avatar} alt={p.name} className="w-full h-full object-cover" />
+              </div>
+              
+              {/* Seta indicando transformação */}
+              <div className="text-yellow-400 text-xl mb-2">⬇</div>
+
+              {/* Sprite Pixel Art */}
+              <div className="h-24 w-24 flex items-center justify-center">
+                <img src={p.sprite} alt="Pixel Art" className="h-full object-contain pixelated" />
+              </div>
+
+              <div className="mt-2 text-white font-pixel text-lg">{p.name}</div>
+            </div>
           </div>
         ))}
       </div>
@@ -111,7 +126,7 @@ const IntroScreen = () => {
 
 // Fase 1: Chão de Lava
 const Phase1Screen = () => {
-  const { activePlayers, eliminatedPlayer } = useGame();
+  const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
 
@@ -177,7 +192,7 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
         <h2 className="text-6xl text-red-500 font-pixel mb-8">DEU RUIM!</h2>
         
         <div className="relative inline-block">
-          <QuestCharacter player={eliminatedPlayer} className="scale-[2] grayscale opacity-70" />
+          <QuestCharacter player={eliminatedPlayer} className="scale-[2] grayscale opacity-70" showName={false} />
           <div className="absolute top-0 right-0 text-6xl animate-bounce">👻</div>
         </div>
 
@@ -189,8 +204,8 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
       <div className="absolute bottom-10 flex gap-4 opacity-50">
         <span className="text-white font-pixel">Sobreviventes:</span>
         {survivors.map(p => (
-          <div key={p.id} className="w-8 h-8 rounded-full overflow-hidden border border-white">
-            <img src={p.avatar} className="w-full h-full object-cover" />
+          <div key={p.id} className="w-12 h-12 rounded-full overflow-hidden border border-white bg-slate-800">
+             <img src={p.sprite} className="w-full h-full object-contain pixelated" />
           </div>
         ))}
       </div>
@@ -302,7 +317,7 @@ const WinnerScreen = () => {
         
         <div className="relative scale-[3] my-12">
           <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl animate-bounce">👑</div>
-          <QuestCharacter player={winner} action="idle" />
+          <QuestCharacter player={winner} action="idle" showName={false} />
           <div className="absolute bottom-0 w-full h-4 bg-black/30 rounded-full blur-sm" />
         </div>
 
