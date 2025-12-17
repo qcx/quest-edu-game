@@ -85,10 +85,15 @@ const MinigameAnnounceScreen = () => {
 };
 
 const MinigamePlayScreen = () => {
-  const { currentMinigame, nextStage, activePlayers } = useGame();
+  const { currentMinigame, nextStage, activePlayers, updatePlayerPerformance } = useGame();
   const { playSound } = useSoundEffects();
   const [timeLeft, setTimeLeft] = React.useState(30);
   const totalTime = 30;
+
+  // Inicializar performance
+  useEffect(() => {
+    activePlayers.forEach(p => updatePlayerPerformance(p.id, 100));
+  }, []);
 
   useEffect(() => {
     // Toca apito no início
@@ -101,12 +106,35 @@ const MinigamePlayScreen = () => {
           clearInterval(timerInterval);
           // Transição automática quando o tempo acaba
           playSound('whistle'); // Apito final
-          setTimeout(() => nextStage(), 1000); // Pequeno delay antes de mudar
+          // Pular a tela de suspense e ir direto para revelação (que agora mostra o eliminado por performance)
+          // Precisamos garantir que o GameContext pule o estágio ELIMINATION_SUSPENSE
+          // Como nextStage segue a ordem fixa, vamos precisar ajustar o fluxo no contexto ou chamar nextStage duas vezes se necessário
+          // Mas o ideal é que o nextStage saiba lidar com isso. Vamos assumir que nextStage vai para SUSPENSE, 
+          // e o SUSPENSE vai auto-avançar imediatamente ou vamos alterar o fluxo no contexto depois.
+          // Por enquanto, vamos manter nextStage() e alterar o comportamento do SUSPENSE para ser instantâneo ou removido.
+          setTimeout(() => nextStage(), 1000); 
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
+
+    // Simulação de Performance Dinâmica
+    const performanceInterval = setInterval(() => {
+      activePlayers.forEach(p => {
+        // Variação aleatória de cansaço (-5 a +2 de stamina)
+        const change = Math.random() * 7 - 5; 
+        const currentPerf = p.performance !== undefined ? p.performance : 100;
+        let newPerf = Math.max(0, Math.min(100, currentPerf + change));
+        
+        // Nos últimos 10 segundos, o cansaço aumenta drasticamente para alguns
+        if (timeLeft < 10 && Math.random() > 0.7) {
+           newPerf -= 5;
+        }
+        
+        updatePlayerPerformance(p.id, newPerf);
+      });
+    }, 500);
 
     // Loop de sons de ambiente baseados no minigame
     const sfxInterval = setInterval(() => {
@@ -120,8 +148,9 @@ const MinigamePlayScreen = () => {
     return () => {
       clearInterval(timerInterval);
       clearInterval(sfxInterval);
+      clearInterval(performanceInterval);
     };
-  }, [currentMinigame, playSound, nextStage]); // Removido timeLeft das dependências para evitar re-render loop do sfx
+  }, [currentMinigame, playSound, nextStage, timeLeft, activePlayers, updatePlayerPerformance]);
 
   // Mapeia o ID do minigame para a ação correspondente do PlayerAnimator
   const getActionForMinigame = (minigameId: number): 'idle' | 'lift' | 'run' | 'pushup' => {
@@ -166,6 +195,7 @@ const MinigamePlayScreen = () => {
                   avatarUrl={player.avatar} 
                   action={action} 
                   className="scale-150"
+                  performance={player.performance}
                 />
                 <span className="font-pixel text-white text-shadow-sm bg-black/50 px-3 py-1 rounded text-base mt-4">
                   {player.name}
@@ -179,47 +209,16 @@ const MinigamePlayScreen = () => {
   );
 };
 
+// Tela de Suspense agora é apenas um pass-through rápido ou removida
 const EliminationSuspenseScreen = () => {
-  const { nextStage, activePlayers } = useGame();
-  const [shuffling, setShuffling] = React.useState(true);
-  const [displayIndex, setDisplayIndex] = React.useState(0);
+  const { nextStage } = useGame();
 
+  // Avança imediatamente para a revelação (que calculará quem perdeu por performance)
   React.useEffect(() => {
-    const interval = setInterval(() => {
-      setDisplayIndex(prev => (prev + 1) % activePlayers.length);
-    }, 100);
-    
-    // Auto advance after 3 seconds
-    const timeout = setTimeout(() => {
-      setShuffling(false);
-      nextStage();
-    }, 3000);
+    nextStage();
+  }, [nextStage]);
 
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timeout);
-    };
-  }, [activePlayers.length, nextStage]);
-
-  const currentPlayer = activePlayers[displayIndex];
-
-  return (
-    <GameLayout title="QUEM SERÁ ELIMINADO?">
-      <div className="flex flex-col items-center justify-center h-96">
-        <div className="scale-150 transition-all duration-100">
-          {currentPlayer && (
-            <PlayerAvatar 
-              name={currentPlayer.name} 
-              image={currentPlayer.avatar} 
-              size="xl" 
-              className="animate-bounce"
-            />
-          )}
-        </div>
-        <p className="mt-12 text-2xl text-white animate-pulse">Sorteando...</p>
-      </div>
-    </GameLayout>
-  );
+  return null; // Não renderiza nada, apenas transição lógica
 };
 
 const EliminationRevealScreen = () => {

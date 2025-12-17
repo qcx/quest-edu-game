@@ -6,6 +6,7 @@ export type Player = {
   name: string;
   avatar: string;
   isEliminated: boolean;
+  performance?: number; // 0 a 100, onde 0 é eliminado
 };
 
 export type GameStage = 'START' | 'PLAYERS_INTRO' | 'MINIGAME_ANNOUNCE' | 'MINIGAME_PLAY' | 'ELIMINATION_SUSPENSE' | 'ELIMINATION_REVEAL' | 'WINNER';
@@ -30,6 +31,7 @@ interface GameContextType {
   nextStage: () => void;
   resetGame: () => void;
   isLoading: boolean;
+  updatePlayerPerformance: (playerId: number, performance: number) => void;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -72,6 +74,12 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   const toggleMute = () => setIsMuted(prev => !prev);
 
+  const updatePlayerPerformance = (playerId: number, performance: number) => {
+    setPlayers(prev => prev.map(p => 
+      p.id === playerId ? { ...p, performance } : p
+    ));
+  };
+
   // Carregar jogadores do JSON
   useEffect(() => {
     const fetchPlayers = async () => {
@@ -106,11 +114,21 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     setCurrentMinigame(MINIGAMES[randomIndex]);
   };
 
-  const eliminateRandomPlayer = () => {
+  const eliminateLowestPerformancePlayer = () => {
     if (activePlayers.length <= 1) return;
 
-    const randomIndex = Math.floor(Math.random() * activePlayers.length);
-    const playerToEliminate = activePlayers[randomIndex];
+    // Encontrar jogador com menor performance
+    // Se performance não estiver definida, fallback para aleatório (mas idealmente deve ser setada no minigame)
+    let playerToEliminate = activePlayers[0];
+    let minPerformance = 101;
+
+    activePlayers.forEach(p => {
+      const perf = p.performance !== undefined ? p.performance : Math.random() * 100;
+      if (perf < minPerformance) {
+        minPerformance = perf;
+        playerToEliminate = p;
+      }
+    });
     
     setEliminatedPlayer(playerToEliminate);
     
@@ -136,7 +154,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         setCurrentStage('ELIMINATION_SUSPENSE');
         break;
       case 'ELIMINATION_SUSPENSE':
-        eliminateRandomPlayer();
+        eliminateLowestPerformancePlayer();
         setCurrentStage('ELIMINATION_REVEAL');
         break;
       case 'ELIMINATION_REVEAL':
@@ -184,7 +202,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       startGame,
       nextStage,
       resetGame,
-      isLoading
+      isLoading,
+      updatePlayerPerformance
     }}>
       {children}
     </GameContext.Provider>
