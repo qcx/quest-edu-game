@@ -2,43 +2,28 @@
   "players": [
     {
       "id": 1,
-      "name": "Ana",
-      "avatar": "/images/avatar_placeholder.png"
+      "name": "Pâmela",
+      "avatar": "/images/avatars/pamela.png"
     },
     {
       "id": 2,
-      "name": "Bruno",
-      "avatar": "/images/avatar_placeholder.png"
+      "name": "Lucas",
+      "avatar": "/images/avatars/lucas.png"
     },
     {
       "id": 3,
-      "name": "Carla",
-      "avatar": "/images/avatar_placeholder.png"
+      "name": "Jordania",
+      "avatar": "/images/avatars/jordania.png"
     },
     {
       "id": 4,
-      "name": "Diego",
-      "avatar": "/images/avatar_placeholder.png"
+      "name": "Stefani",
+      "avatar": "/images/avatars/stefani.png"
     },
     {
       "id": 5,
-      "name": "Elena",
-      "avatar": "/images/avatar_placeholder.png"
-    },
-    {
-      "id": 6,
-      "name": "Fabio",
-      "avatar": "/images/avatar_placeholder.png"
-    },
-    {
-      "id": 7,
-      "name": "Gabi",
-      "avatar": "/images/avatar_placeholder.png"
-    },
-    {
-      "id": 8,
-      "name": "Hugo",
-      "avatar": "/images/avatar_placeholder.png"
+      "name": "Kaique",
+      "avatar": "/images/avatars/kaique.png"
     }
   ]
 }
