@@ -8,24 +8,22 @@ export const BackgroundMusic = () => {
   useEffect(() => {
     if (!audioRef.current) return;
 
-    // Tocar música apenas durante as fases de jogo ativo (não no início ou fim)
-    const shouldPlay = 
-      !isMuted && 
-      currentStage !== 'START' && 
-      currentStage !== 'WINNER';
+    // Tocar música APENAS durante a fase de competição ativa
+    const shouldPlay = !isMuted && currentStage === 'MINIGAME_PLAY';
 
     if (shouldPlay) {
       if (audioRef.current.paused) {
-        audioRef.current.volume = 0.3;
+        audioRef.current.volume = 0.4;
         audioRef.current.play().catch(e => console.log("Music play error:", e));
       }
     } else {
       if (!audioRef.current.paused) {
         audioRef.current.pause();
-        audioRef.current.currentTime = 0; // Reiniciar música quando parar
+        audioRef.current.currentTime = 0;
       }
     }
   }, [currentStage, isMuted]);
 
-  return <audio ref={audioRef} loop src="/sounds/beach_soundtrack.wav" />;
+  // Usar a nova música de competição (loop tenso/rápido)
+  return <audio ref={audioRef} loop src="/sounds/music_competition.wav" />;
 };

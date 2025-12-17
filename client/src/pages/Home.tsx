@@ -55,6 +55,10 @@ const PlayersIntroScreen = () => {
 const MinigameAnnounceScreen = () => {
   const { currentMinigame, nextStage } = useGame();
   const { playSound } = useSoundEffects();
+
+  useEffect(() => {
+    playSound('announce');
+  }, [playSound]);
   
   const handleNext = () => {
     playSound('click');
@@ -82,6 +86,9 @@ const MinigameAnnounceScreen = () => {
 const MinigamePlayScreen = () => {
   const { currentMinigame, nextStage } = useGame();
   const { playSound } = useSoundEffects();
+
+  // Música de fundo é controlada pelo BackgroundMusic.tsx
+  // Aqui apenas gerenciamos a transição
 
   const handleNext = () => {
     playSound('click');
@@ -161,6 +168,8 @@ const EliminationRevealScreen = () => {
   const { playSound } = useSoundEffects();
 
   useEffect(() => {
+    // Tocar suspense antes da revelação (simulado aqui, idealmente seria uma fase separada de suspense)
+    // Como já estamos na tela de revelação, tocamos o som de eliminação direto
     playSound('elimination');
   }, [playSound]);
 
