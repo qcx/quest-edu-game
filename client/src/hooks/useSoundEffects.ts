@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-type SoundEffect = 'click' | 'stage_start' | 'elimination' | 'winner' | 'announce' | 'suspense' | 'grunt' | 'step' | 'whistle';
+type SoundEffect = 'click' | 'stage_start' | 'elimination' | 'winner' | 'announce' | 'suspense' | 'grunt' | 'step' | 'whistle' | 'lava' | 'acid' | 'ice' | 'duel';
 
 const SOUND_FILES: Record<SoundEffect, string> = {
   click: '/sounds/sfx_click.wav',
@@ -12,6 +12,10 @@ const SOUND_FILES: Record<SoundEffect, string> = {
   grunt: '/sounds/grunt.wav',
   step: '/sounds/step.wav',
   whistle: '/sounds/whistle.wav',
+  lava: '/sounds/sfx_lava.wav',
+  acid: '/sounds/sfx_acid.wav',
+  ice: '/sounds/sfx_ice.wav',
+  duel: '/sounds/sfx_duel.wav',
 };
 
 export const useSoundEffects = () => {

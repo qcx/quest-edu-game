@@ -302,6 +302,7 @@ const Phase2Screen = () => {
         }
         if (prev === 1) {
           setPanicStartTime(Date.now());
+          playSound('acid');
           return 0;
         }
         return 0;
@@ -339,6 +340,7 @@ const Phase3Screen = () => {
         }
         if (prev === 1) {
           setPanicStartTime(Date.now());
+          playSound('ice');
           return 0;
         }
         return 0;
@@ -376,6 +378,7 @@ const Phase4Screen = () => {
         }
         if (prev === 1) {
           setPanicStartTime(Date.now());
+          playSound('duel');
           return 0;
         }
         return 0;
