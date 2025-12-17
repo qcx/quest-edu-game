@@ -1,0 +1,44 @@
+{
+  "players": [
+    {
+      "id": 1,
+      "name": "Ana",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 2,
+      "name": "Bruno",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 3,
+      "name": "Carla",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 4,
+      "name": "Diego",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 5,
+      "name": "Elena",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 6,
+      "name": "Fabio",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 7,
+      "name": "Gabi",
+      "avatar": "/images/avatar_placeholder.png"
+    },
+    {
+      "id": 8,
+      "name": "Hugo",
+      "avatar": "/images/avatar_placeholder.png"
+    }
+  ]
+}

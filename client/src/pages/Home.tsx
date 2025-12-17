@@ -1,25 +1,232 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import React from 'react';
+import { useGame } from '@/contexts/GameContext';
+import { GameLayout } from '@/components/GameLayout';
+import { PlayerAvatar } from '@/components/PlayerAvatar';
+import { Button } from '@/components/ui/button';
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Best Practices, Design Guide and Common Pitfalls
- */
-export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+const StartScreen = () => {
+  const { startGame } = useGame();
+  return (
+    <GameLayout>
+      <div className="flex flex-col items-center gap-12">
+        <img src="/images/logo_na_boa.png" alt="Na BOA" className="w-96 animate-bounce-slow" />
+        <Button onClick={startGame} className="btn-pixel text-2xl bg-accent text-accent-foreground hover:bg-accent/90">
+          INICIAR JOGO
+        </Button>
+      </div>
+    </GameLayout>
+  );
+};
+
+const PlayersIntroScreen = () => {
+  const { players, nextStage } = useGame();
+  return (
+    <GameLayout title="COMPETIDORES">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12 justify-items-center">
+        {players.map(player => (
+          <PlayerAvatar key={player.id} name={player.name} image={player.avatar} size="lg" />
+        ))}
+      </div>
+      <div className="flex justify-center">
+        <Button onClick={nextStage} className="btn-pixel text-xl bg-primary text-primary-foreground">
+          COMEÇAR RODADA
+        </Button>
+      </div>
+    </GameLayout>
+  );
+};
+
+const MinigameAnnounceScreen = () => {
+  const { currentMinigame, nextStage } = useGame();
+  
+  if (!currentMinigame) return null;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
-    </div>
+    <GameLayout>
+      <div className="flex flex-col items-center gap-8 text-center animate-in zoom-in duration-500">
+        <h2 className="text-3xl text-yellow-400 drop-shadow-[4px_4px_0_black]">PRÓXIMO DESAFIO</h2>
+        <div className="card-pixel bg-card p-8 flex flex-col items-center gap-4 max-w-2xl">
+          <h1 className="text-4xl md:text-5xl text-white mb-4">{currentMinigame.name}</h1>
+          <p className="text-xl text-gray-300">{currentMinigame.description}</p>
+        </div>
+        <Button onClick={nextStage} className="btn-pixel text-xl bg-accent text-accent-foreground mt-8">
+          VAMOS LÁ!
+        </Button>
+      </div>
+    </GameLayout>
   );
+};
+
+const MinigamePlayScreen = () => {
+  const { currentMinigame, nextStage } = useGame();
+  
+  if (!currentMinigame) return null;
+
+  return (
+    <GameLayout title={currentMinigame.name}>
+      <div className="flex flex-col items-center gap-8">
+        <div className="w-full max-w-4xl aspect-video border-4 border-white shadow-[8px_8px_0_black] overflow-hidden bg-sky-300 relative">
+          <img 
+            src={currentMinigame.image} 
+            alt={currentMinigame.name} 
+            className="w-full h-full object-cover pixelated"
+          />
+          {/* Aqui poderíamos ter uma animação CSS mais complexa sobrepondo a imagem estática */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-6xl font-bold text-white drop-shadow-[4px_4px_0_black] animate-pulse">
+              COMPETINDO...
+            </span>
+          </div>
+        </div>
+        <Button onClick={nextStage} className="btn-pixel text-xl bg-destructive text-destructive-foreground">
+          QUEM VAI SAIR?
+        </Button>
+      </div>
+    </GameLayout>
+  );
+};
+
+const EliminationSuspenseScreen = () => {
+  const { nextStage, activePlayers } = useGame();
+  const [shuffling, setShuffling] = React.useState(true);
+  const [displayIndex, setDisplayIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setDisplayIndex(prev => (prev + 1) % activePlayers.length);
+    }, 100);
+    
+    // Auto advance after 3 seconds
+    const timeout = setTimeout(() => {
+      setShuffling(false);
+      nextStage();
+    }, 3000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, [activePlayers.length, nextStage]);
+
+  const currentPlayer = activePlayers[displayIndex];
+
+  return (
+    <GameLayout title="QUEM SERÁ ELIMINADO?">
+      <div className="flex flex-col items-center justify-center h-96">
+        <div className="scale-150 transition-all duration-100">
+          {currentPlayer && (
+            <PlayerAvatar 
+              name={currentPlayer.name} 
+              image={currentPlayer.avatar} 
+              size="xl" 
+              className="animate-bounce"
+            />
+          )}
+        </div>
+        <p className="mt-12 text-2xl text-white animate-pulse">Sorteando...</p>
+      </div>
+    </GameLayout>
+  );
+};
+
+const EliminationRevealScreen = () => {
+  const { eliminatedPlayer, nextStage, activePlayers } = useGame();
+  
+  if (!eliminatedPlayer) return null;
+
+  return (
+    <GameLayout title="ELIMINADO!">
+      <div className="flex flex-col items-center gap-8 animate-in zoom-in duration-300">
+        <div className="relative">
+          <PlayerAvatar 
+            name={eliminatedPlayer.name} 
+            image={eliminatedPlayer.avatar} 
+            size="xl" 
+            isEliminated={true}
+          />
+          <div className="absolute -top-4 -right-4 text-6xl animate-bounce">👋</div>
+        </div>
+        
+        <div className="card-pixel bg-red-900/80 p-6 text-center">
+          <h2 className="text-2xl text-white mb-2">Deu ruim para {eliminatedPlayer.name}!</h2>
+          <p className="text-gray-300">Mais sorte na próxima vez...</p>
+        </div>
+
+        <div className="mt-8">
+          <h3 className="text-xl text-white mb-4 text-center">Ainda no jogo ({activePlayers.length - 1}):</h3>
+          <div className="flex flex-wrap justify-center gap-4">
+            {activePlayers.filter(p => p.id !== eliminatedPlayer.id).map(p => (
+              <PlayerAvatar key={p.id} name={p.name} image={p.avatar} size="sm" />
+            ))}
+          </div>
+        </div>
+
+        <Button onClick={nextStage} className="btn-pixel text-xl bg-primary text-primary-foreground mt-8">
+          CONTINUAR
+        </Button>
+      </div>
+    </GameLayout>
+  );
+};
+
+const WinnerScreen = () => {
+  const { winner, resetGame } = useGame();
+  
+  if (!winner) return null;
+
+  return (
+    <GameLayout>
+      <div className="flex flex-col items-center gap-8 animate-in zoom-in duration-700">
+        <h1 className="text-6xl md:text-8xl text-yellow-400 drop-shadow-[6px_6px_0_black] mb-4 text-center">
+          VENCEDOR!
+        </h1>
+        
+        <div className="relative scale-150 mb-12">
+          <div className="absolute -inset-20 bg-yellow-500/20 blur-xl rounded-full animate-pulse"></div>
+          <PlayerAvatar name={winner.name} image={winner.avatar} size="xl" />
+          <div className="absolute -top-12 left-1/2 -translate-x-1/2 text-6xl">👑</div>
+        </div>
+
+        <div className="card-pixel bg-yellow-600/80 p-8 text-center max-w-2xl">
+          <h2 className="text-3xl text-white mb-2">Parabéns, {winner.name}!</h2>
+          <p className="text-xl text-white">Você sobreviveu a todos os desafios da praia!</p>
+        </div>
+
+        <Button onClick={resetGame} className="btn-pixel text-xl bg-white text-black mt-12">
+          JOGAR NOVAMENTE
+        </Button>
+      </div>
+    </GameLayout>
+  );
+};
+
+export default function Home() {
+  const { currentStage, isLoading } = useGame();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-black text-white font-pixel">
+        CARREGANDO...
+      </div>
+    );
+  }
+
+  switch (currentStage) {
+    case 'START':
+      return <StartScreen />;
+    case 'PLAYERS_INTRO':
+      return <PlayersIntroScreen />;
+    case 'MINIGAME_ANNOUNCE':
+      return <MinigameAnnounceScreen />;
+    case 'MINIGAME_PLAY':
+      return <MinigamePlayScreen />;
+    case 'ELIMINATION_SUSPENSE':
+      return <EliminationSuspenseScreen />;
+    case 'ELIMINATION_REVEAL':
+      return <EliminationRevealScreen />;
+    case 'WINNER':
+      return <WinnerScreen />;
+    default:
+      return <StartScreen />;
+  }
 }

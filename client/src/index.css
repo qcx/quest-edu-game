@@ -40,77 +40,97 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --font-pixel: "Press Start 2P", system-ui, sans-serif;
 }
 
 :root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.235 0.015 65);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.015 65);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.015 65);
-  --secondary: oklch(0.98 0.001 286.375);
-  --secondary-foreground: oklch(0.4 0.015 65);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.141 0.005 285.823);
+  /* Palette based on Retro Arcade Sunset */
+  --color-neon-cyan: #00f3ff;
+  --color-neon-magenta: #ff00ff;
+  --color-neon-yellow: #ffea00;
+  --color-deep-purple: #240046;
+  --color-night-blue: #10002b;
+  --color-sunset-orange: #ff9e00;
+
+  --primary: var(--color-neon-cyan);
+  --primary-foreground: var(--color-night-blue);
+  --sidebar-primary: var(--color-deep-purple);
+  --sidebar-primary-foreground: var(--color-neon-cyan);
+  --chart-1: var(--color-neon-cyan);
+  --chart-2: var(--color-neon-magenta);
+  --chart-3: var(--color-neon-yellow);
+  --chart-4: var(--color-sunset-orange);
+  --chart-5: var(--color-deep-purple);
+  
+  --radius: 0px; /* Pixel art style has no rounded corners */
+  
+  --background: var(--color-night-blue);
+  --foreground: oklch(0.985 0 0); /* White */
+  
+  --card: var(--color-deep-purple);
+  --card-foreground: oklch(0.985 0 0);
+  
+  --popover: var(--color-deep-purple);
+  --popover-foreground: oklch(0.985 0 0);
+  
+  --secondary: var(--color-neon-magenta);
+  --secondary-foreground: oklch(0.985 0 0);
+  
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  
+  --accent: var(--color-sunset-orange);
+  --accent-foreground: var(--color-night-blue);
+  
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.623 0.214 259.815);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.235 0.015 65);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  
+  --border: var(--color-neon-cyan);
+  --input: var(--color-deep-purple);
+  --ring: var(--color-neon-yellow);
+  
+  --sidebar: var(--color-night-blue);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: var(--color-deep-purple);
+  --sidebar-accent-foreground: var(--color-neon-cyan);
+  --sidebar-border: var(--color-neon-cyan);
+  --sidebar-ring: var(--color-neon-yellow);
 }
 
 .dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
+  /* Same as root since we are going for a dark theme by default */
+  --primary: var(--color-neon-cyan);
+  --primary-foreground: var(--color-night-blue);
+  --sidebar-primary: var(--color-deep-purple);
+  --sidebar-primary-foreground: var(--color-neon-cyan);
+  --background: var(--color-night-blue);
+  --foreground: oklch(0.985 0 0);
+  --card: var(--color-deep-purple);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: var(--color-deep-purple);
+  --popover-foreground: oklch(0.985 0 0);
+  --secondary: var(--color-neon-magenta);
+  --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.274 0.006 286.033);
   --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
+  --accent: var(--color-sunset-orange);
+  --accent-foreground: var(--color-night-blue);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --border: var(--color-neon-cyan);
+  --input: var(--color-deep-purple);
+  --ring: var(--color-neon-yellow);
+  --chart-1: var(--color-neon-cyan);
+  --chart-2: var(--color-neon-magenta);
+  --chart-3: var(--color-neon-yellow);
+  --chart-4: var(--color-sunset-orange);
+  --chart-5: var(--color-deep-purple);
+  --sidebar: var(--color-night-blue);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: var(--color-deep-purple);
+  --sidebar-accent-foreground: var(--color-neon-cyan);
+  --sidebar-border: var(--color-neon-cyan);
+  --sidebar-ring: var(--color-neon-yellow);
 }
 
 @layer base {
@@ -118,8 +138,33 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-pixel antialiased;
+    background-image: url('/images/background_beach_sunset.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
   }
+  
+  /* Scanline effect */
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0),
+      rgba(255, 255, 255, 0) 50%,
+      rgba(0, 0, 0, 0.2) 50%,
+      rgba(0, 0, 0, 0.2)
+    );
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
@@ -131,27 +176,18 @@
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
   }
+  
+  h1, h2, h3, h4, h5, h6 {
+    text-shadow: 4px 4px 0px #000000;
+  }
 }
 
 @layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
   .container {
     width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
+    padding-left: 1rem;
     padding-right: 1rem;
   }
 
@@ -162,16 +198,47 @@
 
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
+      padding-left: 1.5rem;
       padding-right: 1.5rem;
     }
   }
 
   @media (min-width: 1024px) {
     .container {
-      padding-left: 2rem; /* 32px - desktop padding */
+      padding-left: 2rem;
       padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
+      max-width: 1280px;
     }
+  }
+  
+  /* Pixel Art Button Style */
+  .btn-pixel {
+    @apply relative inline-flex items-center justify-center px-6 py-3 text-sm font-bold uppercase tracking-widest transition-transform active:translate-y-1;
+    box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+    border: 2px solid white;
+  }
+  
+  .btn-pixel:hover {
+    @apply -translate-y-1;
+    box-shadow: 6px 6px 0px 0px rgba(0,0,0,1);
+  }
+  
+  .btn-pixel:active {
+    @apply translate-y-1;
+    box-shadow: 2px 2px 0px 0px rgba(0,0,0,1);
+  }
+  
+  /* Pixel Art Card */
+  .card-pixel {
+    @apply border-2 border-white bg-card p-4;
+    box-shadow: 8px 8px 0px 0px rgba(0,0,0,0.5);
+  }
+}
+
+@layer utilities {
+  .pixelated {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
   }
 }
