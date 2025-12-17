@@ -120,7 +120,7 @@ const IntroScreen = () => {
   const getPlayerTitle = (name: string) => {
     const n = name.toLowerCase();
     if (n.includes('pâmela') || n.includes('pamela')) return 'A GUERREIRA SOLAR';
-    if (n.includes('lucas')) return 'O MAGO DO CÓDIGO';
+    if (n.includes('lucas')) return 'O MAGO DAS TELAS';
     if (n.includes('jordania')) return 'A LADINA SOMBRIA';
     if (n.includes('stefani')) return 'A ARQUEIRA VELOZ';
     if (n.includes('kaique')) return 'O PALADINO JUSTO';
@@ -160,8 +160,9 @@ const IntroScreen = () => {
       </div>
 
       {/* Container ajustado para melhor distribuição visual */}
-      <div className="z-10 w-full max-w-7xl px-4 mt-16">
-        <div className="flex flex-wrap justify-center gap-x-8 gap-y-12 md:gap-x-16">
+      <div className="z-10 w-full px-4 mt-16 flex justify-center">
+        {/* max-w-[900px] força a quebra para 3 itens na primeira linha (3 * 200px + gaps) */}
+        <div className="flex flex-wrap justify-center gap-x-8 gap-y-12 md:gap-x-16 max-w-[900px]">
           {players.map((p, i) => (
             <div 
               key={p.id} 
