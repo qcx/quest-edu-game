@@ -3,14 +3,23 @@ import { useGame } from '@/contexts/GameContext';
 import { GameLayout } from '@/components/GameLayout';
 import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { Button } from '@/components/ui/button';
+import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { useEffect } from 'react';
 
 const StartScreen = () => {
   const { startGame } = useGame();
+  const { playSound } = useSoundEffects();
+  
+  const handleStart = () => {
+    playSound('click');
+    startGame();
+  };
+
   return (
     <GameLayout>
       <div className="flex flex-col items-center gap-12">
         <img src="/images/logo_na_boa.png" alt="Na BOA" className="w-96 animate-bounce-slow" />
-        <Button onClick={startGame} className="btn-pixel text-2xl bg-accent text-accent-foreground hover:bg-accent/90">
+        <Button onClick={handleStart} className="btn-pixel text-2xl bg-accent text-accent-foreground hover:bg-accent/90">
           INICIAR JOGO
         </Button>
       </div>
@@ -20,6 +29,13 @@ const StartScreen = () => {
 
 const PlayersIntroScreen = () => {
   const { players, nextStage } = useGame();
+  const { playSound } = useSoundEffects();
+
+  const handleNext = () => {
+    playSound('stage_start');
+    nextStage();
+  };
+
   return (
     <GameLayout title="COMPETIDORES">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12 justify-items-center">
@@ -28,7 +44,7 @@ const PlayersIntroScreen = () => {
         ))}
       </div>
       <div className="flex justify-center">
-        <Button onClick={nextStage} className="btn-pixel text-xl bg-primary text-primary-foreground">
+        <Button onClick={handleNext} className="btn-pixel text-xl bg-primary text-primary-foreground">
           COMEÇAR RODADA
         </Button>
       </div>
@@ -38,7 +54,13 @@ const PlayersIntroScreen = () => {
 
 const MinigameAnnounceScreen = () => {
   const { currentMinigame, nextStage } = useGame();
+  const { playSound } = useSoundEffects();
   
+  const handleNext = () => {
+    playSound('click');
+    nextStage();
+  };
+
   if (!currentMinigame) return null;
 
   return (
@@ -49,7 +71,7 @@ const MinigameAnnounceScreen = () => {
           <h1 className="text-4xl md:text-5xl text-white mb-4">{currentMinigame.name}</h1>
           <p className="text-xl text-gray-300">{currentMinigame.description}</p>
         </div>
-        <Button onClick={nextStage} className="btn-pixel text-xl bg-accent text-accent-foreground mt-8">
+        <Button onClick={handleNext} className="btn-pixel text-xl bg-accent text-accent-foreground mt-8">
           VAMOS LÁ!
         </Button>
       </div>
@@ -59,6 +81,12 @@ const MinigameAnnounceScreen = () => {
 
 const MinigamePlayScreen = () => {
   const { currentMinigame, nextStage } = useGame();
+  const { playSound } = useSoundEffects();
+
+  const handleNext = () => {
+    playSound('click');
+    nextStage();
+  };
   
   if (!currentMinigame) return null;
 
@@ -71,14 +99,13 @@ const MinigamePlayScreen = () => {
             alt={currentMinigame.name} 
             className="w-full h-full object-cover pixelated"
           />
-          {/* Aqui poderíamos ter uma animação CSS mais complexa sobrepondo a imagem estática */}
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="text-6xl font-bold text-white drop-shadow-[4px_4px_0_black] animate-pulse">
               COMPETINDO...
             </span>
           </div>
         </div>
-        <Button onClick={nextStage} className="btn-pixel text-xl bg-destructive text-destructive-foreground">
+        <Button onClick={handleNext} className="btn-pixel text-xl bg-destructive text-destructive-foreground">
           QUEM VAI SAIR?
         </Button>
       </div>
@@ -131,6 +158,16 @@ const EliminationSuspenseScreen = () => {
 
 const EliminationRevealScreen = () => {
   const { eliminatedPlayer, nextStage, activePlayers } = useGame();
+  const { playSound } = useSoundEffects();
+
+  useEffect(() => {
+    playSound('elimination');
+  }, [playSound]);
+
+  const handleNext = () => {
+    playSound('click');
+    nextStage();
+  };
   
   if (!eliminatedPlayer) return null;
 
@@ -161,7 +198,7 @@ const EliminationRevealScreen = () => {
           </div>
         </div>
 
-        <Button onClick={nextStage} className="btn-pixel text-xl bg-primary text-primary-foreground mt-8">
+        <Button onClick={handleNext} className="btn-pixel text-xl bg-primary text-primary-foreground mt-8">
           CONTINUAR
         </Button>
       </div>
@@ -171,6 +208,16 @@ const EliminationRevealScreen = () => {
 
 const WinnerScreen = () => {
   const { winner, resetGame } = useGame();
+  const { playSound } = useSoundEffects();
+
+  useEffect(() => {
+    playSound('winner');
+  }, [playSound]);
+
+  const handleReset = () => {
+    playSound('click');
+    resetGame();
+  };
   
   if (!winner) return null;
 
@@ -192,7 +239,7 @@ const WinnerScreen = () => {
           <p className="text-xl text-white">Você sobreviveu a todos os desafios da praia!</p>
         </div>
 
-        <Button onClick={resetGame} className="btn-pixel text-xl bg-white text-black mt-12">
+        <Button onClick={handleReset} className="btn-pixel text-xl bg-white text-black mt-12">
           JOGAR NOVAMENTE
         </Button>
       </div>
