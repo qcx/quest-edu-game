@@ -148,15 +148,20 @@ const IntroScreen = () => {
         </span>
       </div>
 
-      <div className="z-10 flex flex-wrap justify-center gap-8 md:gap-12 items-center max-w-6xl px-4">
-        {players.map((p, i) => (
-          <div 
-            key={p.id} 
-            className={cn(
-              "flex flex-col items-center gap-4 transition-all duration-500",
-              i <= visibleIndex ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-50 translate-y-10"
-            )}
-          >
+      {/* Container ajustado para melhor distribuição visual */}
+      <div className="z-10 w-full max-w-7xl px-4 mt-16">
+        <div className="flex flex-wrap justify-center gap-x-8 gap-y-12 md:gap-x-16">
+          {players.map((p, i) => (
+            <div 
+              key={p.id} 
+              className={cn(
+                "flex flex-col items-center transition-all duration-500",
+                // Ajuste para forçar quebra de linha elegante se forem 5 jogadores (3 em cima, 2 embaixo)
+                // Mas o flex-wrap natural com justify-center já faz isso bem se o gap for adequado.
+                // Vamos dar uma margem negativa no topo para a segunda linha se necessário, ou apenas garantir o gap.
+                i <= visibleIndex ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-50 translate-y-10"
+              )}
+            >
             {/* Card de Apresentação */}
             <div className="relative bg-slate-900/80 p-4 rounded-lg border-2 border-yellow-500/50 flex flex-col items-center w-48">
               {/* Foto Real */}
@@ -176,6 +181,7 @@ const IntroScreen = () => {
             </div>
           </div>
         ))}
+        </div>
       </div>
     </div>
   );
