@@ -10,6 +10,17 @@ interface GameCanvasProps {
   message?: string; // Mensagem de eliminação ou aviso
 }
 
+// Tipos de Partículas
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+  size: number;
+};
+
 export const GameCanvas: React.FC<GameCanvasProps> = ({ 
   players, 
   stage, 
@@ -19,8 +30,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   message 
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const requestRef = useRef<number>(0); // Inicializado com 0
+  const requestRef = useRef<number>(0);
   const frameCountRef = useRef(0);
+  const particlesRef = useRef<Particle[]>([]);
   
   // Cache de imagens
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
@@ -32,6 +44,39 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     img.src = src;
     imagesRef.current[src] = img;
     return img;
+  };
+
+  // Gerar Partículas
+  const spawnParticles = (x: number, y: number, type: 'fire' | 'slime' | 'ice' | 'sweat') => {
+    const count = 2; // Partículas por frame
+    for (let i = 0; i < count; i++) {
+      let color = 'white';
+      let vy = -2;
+      
+      if (type === 'fire') {
+        color = Math.random() > 0.5 ? '#ff4400' : '#ffcc00';
+        vy = -Math.random() * 3 - 1;
+      } else if (type === 'slime') {
+        color = '#00ff00';
+        vy = Math.random() * 2; // Cai pra baixo
+      } else if (type === 'ice') {
+        color = '#aaddff';
+        vy = Math.random() * 1 - 0.5; // Flutua
+      } else if (type === 'sweat') {
+        color = '#00ccff';
+        vy = Math.random() * 2;
+      }
+
+      particlesRef.current.push({
+        x: x + (Math.random() * 40 - 20),
+        y: y,
+        vx: (Math.random() * 2 - 1),
+        vy: vy,
+        life: 1.0,
+        color: color,
+        size: Math.random() * 4 + 2
+      });
+    }
   };
 
   useEffect(() => {
@@ -55,7 +100,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // 1. Renderizar Background
       const bgImg = loadImage(backgroundSrc);
       if (bgImg.complete) {
-        // Draw cover
         const scale = Math.max(canvas.width / bgImg.width, canvas.height / bgImg.height);
         const x = (canvas.width / 2) - (bgImg.width / 2) * scale;
         const y = (canvas.height / 2) - (bgImg.height / 2) * scale;
@@ -70,34 +114,79 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const spriteImg = loadImage(player.sprite);
         
         if (spriteImg.complete) {
-          // Posição X baseada no índice
           const x = spacing * (index + 1);
-          // Posição Y fixa no chão (ajustável por fase)
           const groundY = canvas.height - 150;
           
-          // Animação de "bounce" (Idle) ou "Panic" (Ação)
           const isPanic = count === 0;
-          
-          // Pulo: Mais rápido e alto no pânico
-          const bounceSpeed = isPanic ? 0.5 : 0.1;
-          const bounceHeight = isPanic ? 15 : 5;
-          const bounce = Math.sin(frameCountRef.current * bounceSpeed) * bounceHeight;
-          
-          // Tremor lateral (Jitter) no pânico, em vez de correr para fora da tela
-          const jitter = isPanic ? (Math.sin(frameCountRef.current * 0.8) * 5) : 0;
-          
-          const playerX = x + jitter;
-          const playerY = groundY - bounce; // Subtrair para pular para cima (Y cresce para baixo)
+          let playerX = x;
+          let playerY = groundY;
+          let rotation = 0;
+          let scaleY = 1;
+          let filterColor = '';
+
+          // Lógica de Animação Específica por Fase
+          if (isPanic) {
+            if (stage === 'PHASE_1') { // LAVA: Pulos frenéticos e vermelhidão
+              const jumpSpeed = 0.8;
+              const jumpHeight = 40;
+              const jump = Math.abs(Math.sin(frameCountRef.current * jumpSpeed)) * jumpHeight;
+              playerY = groundY - jump;
+              filterColor = 'rgba(255, 50, 0, 0.5)'; // Tint vermelho
+              spawnParticles(playerX, playerY + 100, 'fire');
+              
+              // Alternar pernas (simulado com rotação rápida)
+              rotation = Math.sin(frameCountRef.current * 1.5) * 0.1;
+
+            } else if (stage === 'PHASE_2') { // SLIME: Afundando e lento
+              const sinkAmount = Math.sin(frameCountRef.current * 0.1) * 10 + 10;
+              playerY = groundY + sinkAmount; // Afunda no chão
+              scaleY = 0.8 + Math.sin(frameCountRef.current * 0.2) * 0.05; // Esmagado
+              filterColor = 'rgba(0, 255, 0, 0.4)'; // Tint verde
+              spawnParticles(playerX, playerY + 50, 'slime');
+
+            } else if (stage === 'PHASE_3') { // GELO: Congelado e tremendo
+              const shiver = Math.sin(frameCountRef.current * 2.0) * 3;
+              playerX = x + shiver;
+              filterColor = 'rgba(100, 200, 255, 0.6)'; // Tint azul gelo
+              spawnParticles(playerX, playerY, 'ice');
+              
+            } else if (stage === 'PHASE_4') { // FINAL: Tensão / Suor
+              const breathe = Math.sin(frameCountRef.current * 0.1) * 5;
+              playerY = groundY - breathe;
+              spawnParticles(playerX, playerY, 'sweat');
+            }
+          } else {
+            // Idle Animation (Bounce suave)
+            const bounce = Math.sin(frameCountRef.current * 0.1) * 5;
+            playerY = groundY - bounce;
+          }
 
           // Desenhar Sombra
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
           ctx.beginPath();
-          ctx.ellipse(playerX, groundY + 60, 30, 10, 0, 0, Math.PI * 2);
+          ctx.ellipse(playerX, groundY + 60, 30 * scaleY, 10, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Desenhar Sprite (Centralizado)
-          const size = 128; // Tamanho base do sprite
-          ctx.drawImage(spriteImg, playerX - size/2, playerY - size, size, size);
+          // Desenhar Sprite com Transformações
+          const size = 128;
+          ctx.save();
+          ctx.translate(playerX, playerY);
+          ctx.rotate(rotation);
+          ctx.scale(1, scaleY);
+          
+          // Aplicar Tint (se houver)
+          if (filterColor) {
+            // Desenhar sprite normal primeiro
+            ctx.drawImage(spriteImg, -size/2, -size, size, size);
+            // Desenhar retângulo colorido por cima com composite 'source-atop' para tingir apenas o sprite
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = filterColor;
+            ctx.fillRect(-size/2, -size, size, size);
+          } else {
+            ctx.drawImage(spriteImg, -size/2, -size, size, size);
+          }
+          
+          ctx.restore();
 
           // Desenhar Nome
           ctx.font = '16px "Press Start 2P"';
@@ -110,7 +199,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
       });
 
-      // 3. Renderizar Overlay (Lava, Neblina)
+      // 3. Renderizar Partículas
+      particlesRef.current.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        
+        if (p.life > 0) {
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
+        } else {
+          particlesRef.current.splice(i, 1);
+        }
+      });
+
+      // 4. Renderizar Overlay (Lava, Neblina)
       if (overlaySrc) {
         const overlayImg = loadImage(overlaySrc);
         if (overlayImg.complete) {
@@ -118,7 +225,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
       }
 
-      // 4. Renderizar UI (Contador / Mensagem)
+      // 5. Renderizar UI (Contador / Mensagem)
       if (count !== undefined && count > 0) {
         ctx.save();
         ctx.font = '150px "Press Start 2P"';
