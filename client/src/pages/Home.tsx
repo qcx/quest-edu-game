@@ -3,8 +3,9 @@ import { useGame, Player } from '@/contexts/GameContext';
 import { Button } from '@/components/ui/button';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { cn } from '@/lib/utils';
+import { GameCanvas } from '@/components/GameCanvas';
 
-// Componente de Sprite do Personagem (Quest Style)
+// Componente de Sprite do Personagem (Quest Style) - Mantido para Intro e Winner
 const QuestCharacter = ({ player, action = 'idle', className, showName = true }: { player: Player, action?: string, className?: string, showName?: boolean }) => {
   return (
     <div className={cn("relative flex flex-col items-center transition-all duration-500", className)}>
@@ -124,7 +125,7 @@ const IntroScreen = () => {
   );
 };
 
-// Fase 1: Chão de Lava
+// Fase 1: Chão de Lava (Canvas)
 const Phase1Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
@@ -144,32 +145,13 @@ const Phase1Screen = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-orange-900">
-      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_1.png')] bg-cover bg-center animate-pulse-slow" />
-      
-      {/* Lava Overlay */}
-      <div className="absolute bottom-0 w-full h-32 bg-orange-600/50 blur-xl animate-pulse" />
-
-      {count > 0 ? (
-        <div className="absolute inset-0 flex items-center justify-center z-50">
-          <span className="text-[200px] font-pixel text-white drop-shadow-[10px_10px_0_black] animate-ping">
-            {count}
-          </span>
-        </div>
-      ) : (
-        <div className="absolute top-32 z-20 text-4xl text-red-500 font-pixel animate-shake">
-          O CHÃO É LAVA!
-        </div>
-      )}
-
-      <div className="z-10 flex gap-8 md:gap-16 items-end w-full justify-center px-20">
-        {activePlayers.map((p) => (
-          <div key={p.id} className={cn("transition-all duration-500", count === 0 ? "animate-run-fast translate-x-[100px]" : "")}>
-            <QuestCharacter player={p} action={count === 0 ? 'run' : 'idle'} className="scale-125" />
-          </div>
-        ))}
-      </div>
-    </div>
+    <GameCanvas 
+      players={activePlayers}
+      stage="PHASE_1"
+      backgroundSrc="/images/backgrounds/tower_level_1.png"
+      count={count}
+      message={count === 0 ? "O CHÃO É LAVA!" : undefined}
+    />
   );
 };
 
@@ -213,7 +195,7 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
   );
 };
 
-// Fase 2: Slime
+// Fase 2: Slime (Canvas)
 const Phase2Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
@@ -227,35 +209,20 @@ const Phase2Screen = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-green-900">
-      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_2.png')] bg-cover bg-center" />
-      
-      {/* Slime Monster */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 animate-bounce-slow z-20">
-        <img src="/images/sprites/slime_monster.png" className="w-full drop-shadow-lg" />
-      </div>
-
-      {count > 0 && (
-        <div className="absolute inset-0 flex items-center justify-center z-50">
-          <span className="text-[150px] font-pixel text-green-400 drop-shadow-[8px_8px_0_black]">
-            {count}
-          </span>
-        </div>
-      )}
-
-      <div className="z-10 flex gap-12 justify-center w-full">
-        {activePlayers.map((p) => (
-          <QuestCharacter key={p.id} player={p} className="scale-125" />
-        ))}
-      </div>
-    </div>
+    <GameCanvas 
+      players={activePlayers}
+      stage="PHASE_2"
+      backgroundSrc="/images/backgrounds/tower_level_2.png"
+      count={count}
+      message={count === 0 ? "CUIDADO COM O SLIME!" : undefined}
+    />
   );
 };
 
-// Fase 3: Portais (Final)
+// Fase 3: Ponte de Gelo (Canvas) - NOVO
 const Phase3Screen = () => {
   const { activePlayers } = useGame();
-  const [count, setCount] = useState(5);
+  const [count, setCount] = useState(3);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -265,30 +232,36 @@ const Phase3Screen = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-screen flex flex-col items-center justify-end pb-20 overflow-hidden bg-purple-900">
-      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_level_3.png')] bg-cover bg-center" />
-      
-      <div className="absolute top-32 w-full text-center z-20">
-        <h2 className="text-4xl text-purple-300 font-pixel animate-pulse">ESCOLHA O PORTAL!</h2>
-      </div>
+    <GameCanvas 
+      players={activePlayers}
+      stage="PHASE_3"
+      backgroundSrc="/images/backgrounds/tower_level_ice.png"
+      count={count}
+      message={count === 0 ? "VENTANIA GÉLIDA!" : undefined}
+    />
+  );
+};
 
-      {count > 0 && (
-        <div className="absolute inset-0 flex items-center justify-center z-50">
-          <span className="text-[150px] font-pixel text-purple-200 drop-shadow-[8px_8px_0_black]">
-            {count}
-          </span>
-        </div>
-      )}
+// Fase 4: Final Showdown (Canvas) - NOVO
+const Phase4Screen = () => {
+  const { activePlayers } = useGame();
+  const [count, setCount] = useState(3);
 
-      <div className="z-10 flex gap-20 justify-center w-full">
-        {activePlayers.map((p) => (
-          <div key={p.id} className="flex flex-col items-center gap-4">
-            <div className="w-32 h-48 bg-purple-600/50 rounded-full blur-md animate-pulse border-4 border-white/50" />
-            <QuestCharacter player={p} className="scale-125 -mt-20" />
-          </div>
-        ))}
-      </div>
-    </div>
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCount(prev => prev > 0 ? prev - 1 : 0);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <GameCanvas 
+      players={activePlayers}
+      stage="PHASE_4"
+      backgroundSrc="/images/backgrounds/tower_level_4.png"
+      count={count}
+      message={count === 0 ? "DUELO FINAL!" : undefined}
+    />
   );
 };
 
@@ -349,6 +322,8 @@ export default function Home() {
     case 'PHASE_2': return <Phase2Screen />;
     case 'TRANSITION_2': return <TransitionScreen stage={2} />;
     case 'PHASE_3': return <Phase3Screen />;
+    case 'TRANSITION_3': return <TransitionScreen stage={3} />;
+    case 'PHASE_4': return <Phase4Screen />;
     case 'WINNER': return <WinnerScreen />;
     default: return <StartScreen />;
   }
