@@ -36,18 +36,18 @@ interface GameContextType {
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
-// Configuração das Fases (Duração em ms) - MANTIDO APENAS PARA REFERÊNCIA, AGORA É MANUAL
+// Configuração das Fases (Duração em ms)
 const STAGE_DURATIONS = {
   START: 0,
-  INTRO: 8000,
-  PHASE_1: 8000, // Lava
-  TRANSITION_1: 4000,
-  PHASE_2: 8000, // Slime
-  TRANSITION_2: 4000,
-  PHASE_3: 8000, // Ice Bridge (Novo)
-  TRANSITION_3: 4000,
-  PHASE_4: 10000, // Final Showdown (1v1)
-  WINNER: 15000
+  INTRO: 0, // Manual
+  PHASE_1: 8000, // Auto (Lava)
+  TRANSITION_1: 0, // Manual
+  PHASE_2: 8000, // Auto (Slime)
+  TRANSITION_2: 0, // Manual
+  PHASE_3: 8000, // Auto (Ice Bridge)
+  TRANSITION_3: 0, // Manual
+  PHASE_4: 10000, // Auto (Final Showdown)
+  WINNER: 0 // Manual (Fim)
 };
 
 const ELIMINATION_GAGS = ['trip', 'slime', 'chicken', 'mimic', 'abduction', 'sleep', 'wind', 'banana', 'ice', 'wall'];
@@ -200,12 +200,36 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  // Listener de Teclado para Avançar
+  // Efeito para Avanço Automático (Apenas nas fases de jogo)
+  useEffect(() => {
+    if (!autoPlay) return;
+
+    const duration = STAGE_DURATIONS[currentStage];
+    
+    // Se a duração for > 0, avança automaticamente
+    if (duration > 0) {
+      timerRef.current = setTimeout(() => {
+        advanceStage();
+      }, duration);
+    }
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [currentStage, autoPlay]);
+
+  // Listener de Teclado para Avançar (Apenas nas fases manuais)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (currentStage === 'START') return; // Na tela inicial, só o botão inicia
       
-      if (e.code === 'Space' || e.code === 'Enter') {
+      // Só permite avançar manualmente se a duração for 0 (fase manual)
+      // OU se for uma fase automática que o usuário quer pular (opcional, mas seguro manter)
+      // Para seguir estritamente o pedido: Manual APENAS nas transições de eliminação
+      
+      const isManualStage = STAGE_DURATIONS[currentStage] === 0;
+
+      if (isManualStage && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
         advanceStage();
       }
