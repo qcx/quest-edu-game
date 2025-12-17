@@ -30,6 +30,7 @@ interface GameContextType {
   toggleMute: () => void;
   startGame: () => void;
   resetGame: () => void;
+  nextStage: () => void; // Adicionado para controle manual explícito
   isLoading: boolean;
   autoPlay: boolean;
 }
@@ -279,6 +280,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       toggleMute,
       startGame,
       resetGame,
+      nextStage: advanceStage, // Expor a função
       isLoading,
       autoPlay
     }}>
