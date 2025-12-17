@@ -172,33 +172,53 @@ const MinigamePlayScreen = () => {
   const progressPercentage = (timeLeft / totalTime) * 100;
 
   return (
-    <GameLayout title={currentMinigame.name}>
-      <div className="flex flex-col items-center gap-6 w-full">
+    <div className="relative w-full h-screen overflow-hidden">
+      {/* Fundo Panorâmico Unificado */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat z-0"
+        style={{ backgroundImage: 'url(/images/backgrounds/beach_arena.png)' }}
+      />
+      
+      {/* Overlay de Vinheta para Foco */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/10 z-0 pointer-events-none" />
+
+      {/* Conteúdo do Jogo */}
+      <div className="relative z-10 flex flex-col h-full">
         
-        {/* Barra de Tempo */}
-        <div className="w-full max-w-4xl flex flex-col items-center gap-2">
-          <div className="flex justify-between w-full text-white font-pixel text-xl">
-            <span>TEMPO</span>
-            <span className={timeLeft <= 5 ? "text-red-500 animate-pulse" : ""}>{timeLeft}s</span>
-          </div>
-          <div className="w-full h-8 bg-black/50 border-2 border-white rounded-full overflow-hidden relative">
-            <div 
-              className="h-full bg-gradient-to-r from-green-500 to-yellow-400 transition-all duration-1000 ease-linear"
-              style={{ width: `${progressPercentage}%` }}
-            />
+        {/* Cabeçalho Flutuante */}
+        <div className="pt-8 px-8 flex flex-col items-center gap-4">
+          <h1 className="text-4xl md:text-5xl text-white font-pixel drop-shadow-[4px_4px_0_black] text-center">
+            {currentMinigame.name}
+          </h1>
+          
+          {/* Barra de Tempo Estilizada */}
+          <div className="w-full max-w-3xl flex items-center gap-4">
+            <span className="text-white font-pixel text-xl drop-shadow-md">TEMPO</span>
+            <div className="flex-1 h-6 bg-black/40 border-2 border-white rounded-full overflow-hidden relative backdrop-blur-sm">
+              <div 
+                className="h-full bg-gradient-to-r from-green-400 via-yellow-400 to-red-500 transition-all duration-1000 ease-linear shadow-[0_0_10px_rgba(255,255,255,0.5)]"
+                style={{ width: `${progressPercentage}%` }}
+              />
+            </div>
+            <span className={cn("text-white font-pixel text-xl drop-shadow-md w-12 text-right", timeLeft <= 5 ? "text-red-400 animate-pulse scale-110" : "")}>
+              {timeLeft}s
+            </span>
           </div>
         </div>
 
-        {/* Arena de Competição */}
-        <div className="w-full max-w-7xl min-h-[500px] bg-black/20 rounded-xl border-4 border-white/30 p-8 relative overflow-hidden backdrop-blur-sm">
-          {/* Grid de Jogadores Animados */}
-          <div className="flex flex-wrap justify-center gap-20 items-end h-full pb-16 content-end">
+        {/* Arena de Jogadores (Unified Ground) */}
+        <div className="flex-1 flex items-end justify-center pb-12 px-4">
+          <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-end w-full max-w-7xl">
             {activePlayers.map((player, index) => (
-              <div key={player.id} className="flex flex-col items-center gap-2 animate-in slide-in-from-bottom duration-500" style={{ animationDelay: `${index * 100}ms` }}>
+              <div 
+                key={player.id} 
+                className="animate-in slide-in-from-bottom duration-700 ease-out" 
+                style={{ animationDelay: `${index * 150}ms` }}
+              >
                 <PlayerAnimator 
                   avatarUrl={player.avatar} 
                   action={action} 
-                  className="scale-150"
+                  className="scale-125 md:scale-150 origin-bottom hover:scale-[1.6] transition-transform duration-300"
                   performance={player.performance}
                   playerName={player.name}
                 />
@@ -207,7 +227,7 @@ const MinigamePlayScreen = () => {
           </div>
         </div>
       </div>
-    </GameLayout>
+    </div>
   );
 };
 
@@ -315,6 +335,9 @@ const WinnerScreen = () => {
     </GameLayout>
   );
 };
+
+// Helper function for cn if not imported
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const { currentStage, isLoading } = useGame();

@@ -10,15 +10,13 @@ interface PlayerAnimatorProps {
 }
 
 export function PlayerAnimator({ avatarUrl, action, className, performance = 100, playerName }: PlayerAnimatorProps) {
-  // Mapeamento dos novos sprites completos (Champions)
   const championSprites = {
-    idle: '/images/sprites/champion_lift.png', // Usando lift como idle por enquanto ou criar um específico se necessário
+    idle: '/images/sprites/champion_lift.png',
     lift: '/images/sprites/champion_lift.png',
     run: '/images/sprites/champion_run.png',
     pushup: '/images/sprites/champion_pushup.png',
   };
 
-  // Animações CSS específicas para cada ação
   const animationClass = {
     idle: 'animate-bounce-slow',
     lift: 'animate-pulse-fast',
@@ -26,31 +24,41 @@ export function PlayerAnimator({ avatarUrl, action, className, performance = 100
     pushup: 'animate-pushup',
   };
 
-  // Ajusta a duração da animação baseada na performance
   const animationDuration = action === 'idle' ? '2s' : `${1 + (100 - performance) / 50}s`;
-  
-  // Efeito de tremedeira para performance baixa (< 30)
   const shakeClass = performance < 30 && action !== 'idle' ? 'animate-shake' : '';
   
-  // Filtro de cor para indicar cansaço
+  // Visual feedback for performance
   const fatigueFilter = performance < 40 ? 'sepia(0.5) hue-rotate(-50deg) saturate(3)' : 'none';
+  const sweatOpacity = performance < 50 ? (100 - performance) / 100 : 0;
 
   return (
-    <div className={cn("relative flex flex-col items-center justify-center transition-all duration-500", className, shakeClass)}>
+    <div className={cn("relative flex flex-col items-center justify-end transition-all duration-500 group", className, shakeClass)}>
       
+      {/* Sombra no Chão (Oval) */}
+      <div className="absolute bottom-8 w-32 h-4 bg-black/40 rounded-[100%] blur-sm transform scale-x-150 z-0" />
+
       {/* Container Principal do Sprite */}
-      <div className="relative w-48 h-48">
+      <div className="relative w-64 h-64 flex items-end justify-center">
+        
+        {/* Partículas de Suor (para baixa performance) */}
+        <div 
+          className="absolute top-0 right-10 text-blue-300 text-2xl font-pixel animate-bounce z-20"
+          style={{ opacity: sweatOpacity, animationDuration: '0.5s' }}
+        >
+          💦
+        </div>
+
         {/* Sprite do Campeão */}
         <img 
           src={championSprites[action]} 
           alt="Champion Sprite" 
-          className={cn("w-full h-full object-contain pixelated relative z-10", animationClass[action])}
+          className={cn("h-full object-contain pixelated relative z-10 drop-shadow-[0_0_2px_rgba(255,255,255,0.5)]", animationClass[action])}
           style={{ animationDuration, filter: fatigueFilter }}
         />
 
-        {/* Badge com Foto do Jogador (Lateral/Flutuante) */}
-        <div className="absolute -bottom-4 -right-4 z-30 flex flex-col items-center animate-bounce-slow" style={{ animationDuration: '3s' }}>
-          <div className="relative w-16 h-16 rounded-full border-4 border-white shadow-lg overflow-hidden bg-yellow-400">
+        {/* Badge com Foto do Jogador (Integrado ao lado) */}
+        <div className="absolute bottom-0 -right-8 z-30 flex flex-col items-center animate-bounce-slow" style={{ animationDuration: '3s' }}>
+          <div className="relative w-14 h-14 rounded-full border-2 border-white shadow-lg overflow-hidden bg-yellow-400">
             <img 
               src={avatarUrl} 
               alt={playerName} 
@@ -59,25 +67,11 @@ export function PlayerAnimator({ avatarUrl, action, className, performance = 100
           </div>
         </div>
       </div>
-
-      {/* Barra de Stamina */}
-      {action !== 'idle' && (
-        <div className="mt-4 w-32 h-3 bg-black/50 rounded-full overflow-hidden border-2 border-white/50 shadow-md">
-          <div 
-            className={cn("h-full transition-all duration-300", 
-              performance > 60 ? "bg-gradient-to-r from-green-400 to-green-600" : 
-              performance > 30 ? "bg-gradient-to-r from-yellow-400 to-yellow-600" : 
-              "bg-gradient-to-r from-red-400 to-red-600"
-            )}
-            style={{ width: `${performance}%` }}
-          />
-        </div>
-      )}
       
-      {/* Nome do Jogador */}
+      {/* Nome do Jogador (Estilo Pixel Limpo) */}
       {playerName && (
-        <div className="mt-2 px-3 py-1 bg-black/60 rounded-lg border border-white/20 backdrop-blur-sm">
-          <span className="text-white font-press-start text-xs tracking-widest shadow-black drop-shadow-md">
+        <div className="mt-2 z-20">
+          <span className="text-white font-pixel text-sm tracking-widest drop-shadow-[2px_2px_0_black] uppercase">
             {playerName}
           </span>
         </div>
