@@ -53,7 +53,7 @@ export const GameLayout = ({ children, title }: GameLayoutProps) => {
 
   return (
     <div className="h-screen w-screen flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      <audio ref={audioRef} loop src="/sounds/beach_soundtrack.mp3" />
+      <audio ref={audioRef} loop src="/sounds/beach_soundtrack.wav" />
       
       <div className="absolute top-4 right-4 z-50">
         <Button 
