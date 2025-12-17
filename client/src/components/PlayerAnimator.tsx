@@ -10,10 +10,10 @@ interface PlayerAnimatorProps {
 export function PlayerAnimator({ avatarUrl, action, className }: PlayerAnimatorProps) {
   // Configurações de posição da cabeça para cada ação (ajuste fino)
   const headPositions = {
-    idle: { top: '-15%', left: '50%', transform: 'translateX(-50%)' },
-    lift: { top: '35%', left: '50%', transform: 'translateX(-50%)' }, // Cabeça mais baixa pois os braços estão levantados
-    run: { top: '-10%', left: '55%', transform: 'translateX(-50%)' },
-    pushup: { top: '10%', left: '25%', transform: 'translateX(-50%) rotate(-90deg)' }, // Cabeça rotacionada para flexão
+    idle: { top: '0%', left: '50%', transform: 'translateX(-50%) translateY(-50%)' },
+    lift: { top: '45%', left: '50%', transform: 'translateX(-50%) translateY(-50%)' },
+    run: { top: '5%', left: '55%', transform: 'translateX(-50%) translateY(-50%)' },
+    pushup: { top: '20%', left: '25%', transform: 'translateX(-50%) translateY(-50%) rotate(-90deg)' },
   };
 
   const bodyImages = {

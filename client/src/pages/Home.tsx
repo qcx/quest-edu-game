@@ -87,20 +87,41 @@ const MinigameAnnounceScreen = () => {
 const MinigamePlayScreen = () => {
   const { currentMinigame, nextStage, activePlayers } = useGame();
   const { playSound } = useSoundEffects();
+  const [timeLeft, setTimeLeft] = React.useState(30);
+  const totalTime = 30;
 
   useEffect(() => {
     // Toca apito no início
     playSound('whistle');
 
+    // Timer regressivo
+    const timerInterval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timerInterval);
+          // Transição automática quando o tempo acaba
+          playSound('whistle'); // Apito final
+          setTimeout(() => nextStage(), 1000); // Pequeno delay antes de mudar
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
     // Loop de sons de ambiente baseados no minigame
-    const interval = setInterval(() => {
-      if (Number(currentMinigame?.id) === 1) playSound('grunt'); // Levantamento de peso
-      if (Number(currentMinigame?.id) === 2) playSound('step');  // Corrida
-      if (Number(currentMinigame?.id) === 3) playSound('grunt'); // Flexão
+    const sfxInterval = setInterval(() => {
+      if (timeLeft > 0) {
+        if (Number(currentMinigame?.id) === 1) playSound('grunt'); // Levantamento de peso
+        if (Number(currentMinigame?.id) === 2) playSound('step');  // Corrida
+        if (Number(currentMinigame?.id) === 3) playSound('grunt'); // Flexão
+      }
     }, 2000);
 
-    return () => clearInterval(interval);
-  }, [currentMinigame, playSound]);
+    return () => {
+      clearInterval(timerInterval);
+      clearInterval(sfxInterval);
+    };
+  }, [currentMinigame, playSound, nextStage]); // Removido timeLeft das dependências para evitar re-render loop do sfx
 
   // Mapeia o ID do minigame para a ação correspondente do PlayerAnimator
   const getActionForMinigame = (minigameId: number): 'idle' | 'lift' | 'run' | 'pushup' => {
@@ -111,41 +132,48 @@ const MinigamePlayScreen = () => {
       default: return 'idle';
     }
   };
-
-  const handleNext = () => {
-    playSound('click');
-    nextStage();
-  };
   
   if (!currentMinigame) return null;
 
   const action = getActionForMinigame(Number(currentMinigame.id));
+  const progressPercentage = (timeLeft / totalTime) * 100;
 
   return (
     <GameLayout title={currentMinigame.name}>
-      <div className="flex flex-col items-center gap-8 w-full">
+      <div className="flex flex-col items-center gap-6 w-full">
+        
+        {/* Barra de Tempo */}
+        <div className="w-full max-w-4xl flex flex-col items-center gap-2">
+          <div className="flex justify-between w-full text-white font-pixel text-xl">
+            <span>TEMPO</span>
+            <span className={timeLeft <= 5 ? "text-red-500 animate-pulse" : ""}>{timeLeft}s</span>
+          </div>
+          <div className="w-full h-8 bg-black/50 border-2 border-white rounded-full overflow-hidden relative">
+            <div 
+              className="h-full bg-gradient-to-r from-green-500 to-yellow-400 transition-all duration-1000 ease-linear"
+              style={{ width: `${progressPercentage}%` }}
+            />
+          </div>
+        </div>
+
         {/* Arena de Competição */}
-        <div className="w-full max-w-6xl min-h-[400px] bg-yellow-200/20 rounded-xl border-4 border-white/50 p-8 relative overflow-hidden">
+        <div className="w-full max-w-7xl min-h-[500px] bg-black/20 rounded-xl border-4 border-white/30 p-8 relative overflow-hidden backdrop-blur-sm">
           {/* Grid de Jogadores Animados */}
-          <div className="flex flex-wrap justify-center gap-12 items-end h-full pb-8">
+          <div className="flex flex-wrap justify-center gap-20 items-end h-full pb-16 content-end">
             {activePlayers.map((player, index) => (
               <div key={player.id} className="flex flex-col items-center gap-2 animate-in slide-in-from-bottom duration-500" style={{ animationDelay: `${index * 100}ms` }}>
                 <PlayerAnimator 
                   avatarUrl={player.avatar} 
                   action={action} 
-                  className="scale-125"
+                  className="scale-150"
                 />
-                <span className="font-pixel text-white text-shadow-sm bg-black/50 px-2 rounded text-sm">
+                <span className="font-pixel text-white text-shadow-sm bg-black/50 px-3 py-1 rounded text-base mt-4">
                   {player.name}
                 </span>
               </div>
             ))}
           </div>
         </div>
-
-        <Button onClick={handleNext} className="btn-pixel text-xl bg-destructive text-destructive-foreground animate-pulse">
-          QUEM VAI SAIR?
-        </Button>
       </div>
     </GameLayout>
   );
