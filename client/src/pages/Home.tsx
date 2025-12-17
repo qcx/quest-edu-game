@@ -87,8 +87,8 @@ const MinigameAnnounceScreen = () => {
 const MinigamePlayScreen = () => {
   const { currentMinigame, nextStage, activePlayers, updatePlayerPerformance } = useGame();
   const { playSound } = useSoundEffects();
-  const [timeLeft, setTimeLeft] = React.useState(30);
-  const totalTime = 30;
+  const [timeLeft, setTimeLeft] = React.useState(15);
+  const totalTime = 15;
   
   // Refs para evitar dependências em useEffects que causam loops
   const nextStageRef = useRef(nextStage);
@@ -200,10 +200,8 @@ const MinigamePlayScreen = () => {
                   action={action} 
                   className="scale-150"
                   performance={player.performance}
+                  playerName={player.name}
                 />
-                <span className="font-pixel text-white text-shadow-sm bg-black/50 px-3 py-1 rounded text-base mt-4">
-                  {player.name}
-                </span>
               </div>
             ))}
           </div>
