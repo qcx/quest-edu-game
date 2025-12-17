@@ -36,7 +36,7 @@ interface GameContextType {
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
-// Configuração das Fases (Duração em ms)
+// Configuração das Fases (Duração em ms) - MANTIDO APENAS PARA REFERÊNCIA, AGORA É MANUAL
 const STAGE_DURATIONS = {
   START: 0,
   INTRO: 8000,
@@ -182,36 +182,40 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     setPlayers(prev => prev.map(p => ({ ...p, isEliminated: false })));
   };
 
+  // Avançar Fase Manualmente
+  const advanceStage = () => {
+    setCurrentStage(prev => {
+      switch (prev) {
+        case 'INTRO': return 'PHASE_1';
+        case 'PHASE_1': return 'TRANSITION_1';
+        case 'TRANSITION_1': return 'PHASE_2';
+        case 'PHASE_2': return 'TRANSITION_2';
+        case 'TRANSITION_2': return 'PHASE_3';
+        case 'PHASE_3': return 'TRANSITION_3';
+        case 'TRANSITION_3': return 'PHASE_4'; // Final Showdown
+        case 'PHASE_4': return 'WINNER';
+        case 'WINNER': return 'WINNER';
+        default: return 'START';
+      }
+    });
+  };
+
+  // Listener de Teclado para Avançar
   useEffect(() => {
-    if (!autoPlay) return;
-
-    const advance = () => {
-      setCurrentStage(prev => {
-        switch (prev) {
-          case 'INTRO': return 'PHASE_1';
-          case 'PHASE_1': return 'TRANSITION_1';
-          case 'TRANSITION_1': return 'PHASE_2';
-          case 'PHASE_2': return 'TRANSITION_2';
-          case 'TRANSITION_2': return 'PHASE_3';
-          case 'PHASE_3': return 'TRANSITION_3';
-          case 'TRANSITION_3': return 'PHASE_4'; // Final Showdown
-          case 'PHASE_4': return 'WINNER';
-          case 'WINNER': return 'WINNER';
-          default: return 'START';
-        }
-      });
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (currentStage === 'START') return; // Na tela inicial, só o botão inicia
+      
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        advanceStage();
+      }
     };
 
-    const duration = STAGE_DURATIONS[currentStage];
-    if (duration > 0 && currentStage !== 'WINNER') {
-      timerRef.current = setTimeout(advance, duration);
-    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentStage]);
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [currentStage, autoPlay]);
-
+  // Efeito para processar eliminações quando a fase muda
   useEffect(() => {
     if (currentStage.startsWith('TRANSITION')) {
       // Extrair o número da fase da string (TRANSITION_1 -> 1)

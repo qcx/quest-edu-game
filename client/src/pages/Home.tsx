@@ -92,6 +92,13 @@ const IntroScreen = () => {
         <h2 className="text-4xl text-white font-pixel text-center">OS CAMPEÕES</h2>
       </div>
 
+      {/* Indicador de Avanço Manual */}
+      <div className="absolute bottom-8 right-8 z-50 animate-pulse">
+        <span className="text-white/50 font-pixel text-sm bg-black/30 px-3 py-1 rounded border border-white/20">
+          PRESSIONE [ESPAÇO] PARA AVANÇAR ➡️
+        </span>
+      </div>
+
       <div className="z-10 flex flex-wrap justify-center gap-8 md:gap-12 items-center max-w-6xl px-4">
         {players.map((p, i) => (
           <div 
@@ -175,7 +182,6 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
         
         <div className="relative inline-block">
           <QuestCharacter player={eliminatedPlayer} className="scale-[2] grayscale opacity-70" showName={false} />
-          <div className="absolute top-0 right-0 text-6xl animate-bounce">👻</div>
         </div>
 
         <p className="text-2xl text-white font-pixel mt-8">
@@ -190,6 +196,13 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
              <img src={p.sprite} className="w-full h-full object-contain pixelated" />
           </div>
         ))}
+      </div>
+
+      {/* Indicador de Avanço Manual */}
+      <div className="absolute bottom-8 right-8 z-50 animate-pulse">
+        <span className="text-white/50 font-pixel text-sm bg-black/30 px-3 py-1 rounded border border-white/20">
+          PRESSIONE [ESPAÇO] PARA AVANÇAR ➡️
+        </span>
       </div>
     </div>
   );
