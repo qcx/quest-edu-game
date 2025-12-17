@@ -75,7 +75,7 @@ const StartScreen = () => {
   );
 };
 
-// Tela de Explicação da Quest Final (Visual Only - Controlled by Parent)
+// Tela de Explicação da Quest Final
 const QuestExplanationScreen = () => {
   return (
     <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-900 text-white p-8">
@@ -131,16 +131,6 @@ const IntroScreen = () => {
 
     return () => clearInterval(interval);
   }, [players.length]);
-
-  // O avanço manual agora é controlado pelo GameContext que escuta teclas globalmente nas fases manuais
-  // Mas como removemos o listener global de INTRO no Context (para ser manual), precisamos reativar aqui ou usar o Context corretamente.
-  // O GameContext já tem um listener global para fases manuais? Vamos verificar.
-  // Se não tiver, precisamos chamar uma função do contexto para avançar.
-  // Como nextStage não está exposto, vamos assumir que o avanço é automático ou precisamos expor.
-  // Na verdade, o erro TS diz que nextStage não existe. Vamos checar o GameContext.
-  // Se não existe, o avanço deve ser via startGame ou algo assim, ou precisamos adicionar.
-  // Assumindo que o Context cuida disso ou vamos adicionar nextStage no Context.
-  // Por enquanto, vamos remover esse bloco que causa erro e confiar na implementação do Context ou adicionar nextStage lá.
 
   return (
     <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-800">
@@ -266,7 +256,7 @@ const TransitionScreen = ({ stage }: { stage: number }) => {
   );
 };
 
-// Fase 2: Ácido (Canvas) - Renomeado de Slime
+// Fase 2: Slime (Canvas)
 const Phase2Screen = () => {
   const { activePlayers } = useGame();
   const { playSound } = useSoundEffects();
@@ -274,7 +264,13 @@ const Phase2Screen = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCount(prev => prev > 0 ? prev - 1 : 0);
+      setCount(prev => {
+        if (prev > 1) {
+          playSound('click');
+          return prev - 1;
+        }
+        return 0;
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -290,14 +286,21 @@ const Phase2Screen = () => {
   );
 };
 
-// Fase 3: Ponte de Gelo (Canvas)
+// Fase 3: Gelo (Canvas)
 const Phase3Screen = () => {
   const { activePlayers } = useGame();
+  const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCount(prev => prev > 0 ? prev - 1 : 0);
+      setCount(prev => {
+        if (prev > 1) {
+          playSound('click');
+          return prev - 1;
+        }
+        return 0;
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -316,11 +319,18 @@ const Phase3Screen = () => {
 // Fase 4: Final Showdown (Canvas)
 const Phase4Screen = () => {
   const { activePlayers } = useGame();
+  const { playSound } = useSoundEffects();
   const [count, setCount] = useState(3);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCount(prev => prev > 0 ? prev - 1 : 0);
+      setCount(prev => {
+        if (prev > 1) {
+          playSound('click');
+          return prev - 1;
+        }
+        return 0;
+      });
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -336,9 +346,9 @@ const Phase4Screen = () => {
   );
 };
 
-// Vencedor
+// Tela de Vencedor
 const WinnerScreen = () => {
-  const { winner, resetGame } = useGame();
+  const { winner } = useGame();
   const { playSound } = useSoundEffects();
 
   useEffect(() => {
@@ -348,29 +358,35 @@ const WinnerScreen = () => {
   if (!winner) return null;
 
   return (
-    <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-sky-400">
-      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_top.png')] bg-cover bg-center" />
+    <div className="relative w-full h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-900">
+      <div className="absolute inset-0 bg-[url('/images/backgrounds/tower_top.png')] bg-cover bg-center opacity-50" />
       
-      {/* Confete (CSS Particles seria ideal, aqui simplificado) */}
-      <div className="absolute inset-0 pointer-events-none bg-[url('data:image/svg+xml;base64,...')] opacity-50" />
+      {/* Confetes (CSS) */}
+      <div className="absolute inset-0 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/confetti.png')] opacity-50 animate-pulse" />
 
-      <div className="z-20 flex flex-col items-center gap-8 animate-in zoom-in duration-1000">
-        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] text-center">
-          CAMPEÃO DA QUEST!
+      <div className="z-10 flex flex-col items-center animate-in zoom-in duration-1000">
+        <h1 className="text-6xl md:text-8xl text-yellow-400 font-pixel drop-shadow-[8px_8px_0_black] mb-8 text-center">
+          VENCEDOR!
         </h1>
-        
-        <div className="relative scale-[3] my-12">
-          <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl animate-bounce">👑</div>
-          <QuestCharacter player={winner} action="idle" showName={false} />
-          <div className="absolute bottom-0 w-full h-4 bg-black/30 rounded-full blur-sm" />
+
+        <div className="relative">
+          {/* Coroa */}
+          <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl animate-bounce z-20">
+            👑
+          </div>
+          
+          <QuestCharacter player={winner} className="scale-[2.5]" />
         </div>
 
-        <div className="bg-white/90 p-8 rounded-xl border-4 border-yellow-500 text-center shadow-xl">
-          <h2 className="text-4xl text-black font-pixel mb-2">{winner.name}</h2>
-          <p className="text-xl text-gray-600 font-pixel">Conquistou o Tesouro Supremo!</p>
+        <div className="mt-12 text-center space-y-4">
+          <h2 className="text-4xl text-white font-pixel">{winner.name}</h2>
+          <p className="text-xl text-yellow-200 font-pixel">Conquistou o Tesouro Supremo!</p>
         </div>
 
-        <Button onClick={resetGame} className="btn-pixel text-xl bg-white text-black mt-8 hover:bg-gray-100">
+        <Button 
+          onClick={() => window.location.reload()} 
+          className="mt-12 btn-pixel bg-blue-600 hover:bg-blue-500 text-white text-xl px-8 py-4"
+        >
           JOGAR NOVAMENTE
         </Button>
       </div>
@@ -378,14 +394,12 @@ const WinnerScreen = () => {
   );
 };
 
-export default function Home() {
+// Componente Principal
+const Home = () => {
   const { currentStage, isLoading } = useGame();
   const [assetsLoaded, setAssetsLoaded] = useState(false);
-  
-  // Estado local para controlar a tela de explicação extra
-  const [showExplanation, setShowExplanation] = useState(false);
 
-  // Preload Assets
+  // Preload de Assets
   useEffect(() => {
     let loadedCount = 0;
     const totalAssets = ASSETS_TO_PRELOAD.length;
@@ -400,7 +414,7 @@ export default function Home() {
         }
       };
       img.onerror = () => {
-        console.error(`Failed to load asset: ${src}`);
+        console.error(`Erro ao carregar asset: ${src}`);
         loadedCount++; // Conta mesmo com erro para não travar
         if (loadedCount === totalAssets) {
           setAssetsLoaded(true);
@@ -409,63 +423,34 @@ export default function Home() {
     });
   }, []);
 
-  // Interceptar a transição de INTRO para PHASE_1 para mostrar a explicação
-  // Como o GameContext muda de INTRO -> PHASE_1, podemos usar um efeito para detectar essa mudança
-  // Mas como o estado é global, o ideal é que a explicação seja um "sub-estado" visual aqui.
-  // Vamos fazer assim: Se o estado for PHASE_1 e ainda não mostramos a explicação, mostramos ela.
-  // Quando o usuário der Enter na explicação, setamos showExplanation = false e renderizamos PHASE_1 real.
-  
-  // Resetar explicação ao reiniciar jogo
-  useEffect(() => {
-    if (currentStage === 'START') {
-      setShowExplanation(true); // Prepara para a próxima vez
-    }
-  }, [currentStage]);
-
   if (isLoading || !assetsLoaded) {
-    return <div className="min-h-screen bg-black flex items-center justify-center text-white font-pixel animate-pulse">CARREGANDO ASSETS...</div>;
+    return (
+      <div className="w-full h-screen flex items-center justify-center bg-slate-900 text-white font-pixel">
+        CARREGANDO ASSETS...
+      </div>
+    );
   }
 
-  // Lógica de renderização com a tela extra
-  if (currentStage === 'PHASE_1' && showExplanation) {
-    return <QuestExplanationScreen />; // Renderiza explicação antes da fase 1
-  }
+  return (
+    <div className="w-full h-screen overflow-hidden bg-slate-950 select-none">
+      {currentStage === 'START' && <StartScreen />}
+      {currentStage === 'INTRO' && <IntroScreen />}
+      {currentStage === 'EXPLANATION' && <QuestExplanationScreen />}
+      
+      {currentStage === 'PHASE_1' && <Phase1Screen />}
+      {currentStage === 'TRANSITION_1' && <TransitionScreen stage={1} />}
+      
+      {currentStage === 'PHASE_2' && <Phase2Screen />}
+      {currentStage === 'TRANSITION_2' && <TransitionScreen stage={2} />}
+      
+      {currentStage === 'PHASE_3' && <Phase3Screen />}
+      {currentStage === 'TRANSITION_3' && <TransitionScreen stage={3} />}
+      
+      {currentStage === 'PHASE_4' && <Phase4Screen />}
+      
+      {currentStage === 'WINNER' && <WinnerScreen />}
+    </div>
+  );
+};
 
-  // Hack para avançar da explicação para o jogo real
-  // O componente QuestExplanationScreen chama nextStage(), mas como já estamos em PHASE_1, isso pularia para TRANSITION_1.
-  // Precisamos mudar a lógica do QuestExplanationScreen para apenas alterar o estado local showExplanation.
-  // Vamos corrigir o componente QuestExplanationScreen acima para receber uma prop onFinish.
-
-  // CORREÇÃO DO COMPONENTE QuestExplanationScreen INLINE (para não reescrever tudo)
-  const QuestExplanationWrapper = () => {
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.code === 'Space' || e.code === 'Enter') {
-          setShowExplanation(false); // Avança para o jogo real
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
-
-    return <QuestExplanationScreen />;
-  };
-
-  if (currentStage === 'PHASE_1' && showExplanation) {
-    return <QuestExplanationWrapper />;
-  }
-
-  switch (currentStage) {
-    case 'START': return <StartScreen />;
-    case 'INTRO': return <IntroScreen />;
-    case 'PHASE_1': return <Phase1Screen />;
-    case 'TRANSITION_1': return <TransitionScreen stage={1} />;
-    case 'PHASE_2': return <Phase2Screen />;
-    case 'TRANSITION_2': return <TransitionScreen stage={2} />;
-    case 'PHASE_3': return <Phase3Screen />;
-    case 'TRANSITION_3': return <TransitionScreen stage={3} />;
-    case 'PHASE_4': return <Phase4Screen />;
-    case 'WINNER': return <WinnerScreen />;
-    default: return <StartScreen />;
-  }
-}
+export default Home;

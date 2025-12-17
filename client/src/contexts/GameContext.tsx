@@ -14,6 +14,7 @@ export type Player = {
 export type GameStage = 
   | 'START' 
   | 'INTRO' 
+  | 'EXPLANATION' // Nova fase adicionada
   | 'PHASE_1' | 'TRANSITION_1' 
   | 'PHASE_2' | 'TRANSITION_2' 
   | 'PHASE_3' | 'TRANSITION_3' 
@@ -30,7 +31,7 @@ interface GameContextType {
   toggleMute: () => void;
   startGame: () => void;
   resetGame: () => void;
-  nextStage: () => void; // Adicionado para controle manual explícito
+  nextStage: () => void;
   isLoading: boolean;
   autoPlay: boolean;
 }
@@ -38,9 +39,12 @@ interface GameContextType {
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
 // Configuração das Fases (Duração em ms)
-const STAGE_DURATIONS = {
+// 0 = Manual (Espera Espaço/Enter)
+// >0 = Automático (Avança após X ms)
+const STAGE_DURATIONS: Record<GameStage, number> = {
   START: 0,
   INTRO: 0, // Manual
+  EXPLANATION: 0, // Manual
   PHASE_1: 8000, // Auto (Lava)
   TRANSITION_1: 0, // Manual
   PHASE_2: 8000, // Auto (Slime)
@@ -108,25 +112,11 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   // Lógica de Sorteio Antecipado (Scripted Fate)
   const scriptGameOutcome = (currentPlayers: Player[]) => {
-    // 1. Escolher Vencedor
     const shuffled = [...currentPlayers].sort(() => Math.random() - 0.5);
     const winner = shuffled[0];
-    const losers = shuffled.slice(1); // Todos os outros perdem
+    const losers = shuffled.slice(1);
 
-    // 2. Definir Ordem de Eliminação para garantir Final 1v1
-    // Total Players: 5
-    // Phase 1: Elimina 1 (Restam 4)
-    // Phase 2: Elimina 1 (Restam 3)
-    // Phase 3: Elimina 1 (Restam 2) -> FINAL 1v1
-    // Phase 4 (Final): Elimina 1 (Resta 1 - Vencedor)
-
-    // Se tivermos mais ou menos jogadores, precisamos ajustar dinamicamente
-    // Vamos distribuir as eliminações para que sobrem exatamente 2 na Phase 4
-    
     const totalLosers = losers.length;
-    // Precisamos eliminar (totalPlayers - 2) antes da fase 4
-    // Se tivermos 5 jogadores, precisamos eliminar 3 antes da fase 4.
-    // Distribuição ideal: 1 na Fase 1, 1 na Fase 2, 1 na Fase 3.
     
     const scriptedPlayers = currentPlayers.map(p => {
       if (p.id === winner.id) {
@@ -136,19 +126,16 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       const loserIndex = losers.findIndex(l => l.id === p.id);
       let stage = 1;
 
-      // Lógica de distribuição para 5 jogadores (padrão)
-      if (totalLosers >= 4) { // 5 jogadores no total
+      if (totalLosers >= 4) {
         if (loserIndex === 0) stage = 1;
         else if (loserIndex === 1) stage = 2;
         else if (loserIndex === 2) stage = 3;
-        else stage = 4; // Perde na final
+        else stage = 4;
       } else {
-        // Fallback simples para menos jogadores
         stage = (loserIndex % 3) + 1;
-        if (stage === 4) stage = 3; // Cap no 3 se não for final
+        if (stage === 4) stage = 3;
       }
 
-      // O último perdedor SEMPRE deve ser na fase 4 (Final)
       if (loserIndex === totalLosers - 1) {
         stage = 4;
       }
@@ -187,13 +174,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const advanceStage = () => {
     setCurrentStage(prev => {
       switch (prev) {
-        case 'INTRO': return 'PHASE_1';
+        case 'INTRO': return 'EXPLANATION'; // Agora vai para Explicação
+        case 'EXPLANATION': return 'PHASE_1'; // Explicação -> Fase 1
         case 'PHASE_1': return 'TRANSITION_1';
         case 'TRANSITION_1': return 'PHASE_2';
         case 'PHASE_2': return 'TRANSITION_2';
         case 'TRANSITION_2': return 'PHASE_3';
         case 'PHASE_3': return 'TRANSITION_3';
-        case 'TRANSITION_3': return 'PHASE_4'; // Final Showdown
+        case 'TRANSITION_3': return 'PHASE_4';
         case 'PHASE_4': return 'WINNER';
         case 'WINNER': return 'WINNER';
         default: return 'START';
@@ -201,32 +189,30 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  // Efeito para Avanço Automático (Apenas nas fases de jogo)
+  // Efeito para Avanço Automático
   useEffect(() => {
+    // Limpar timer anterior sempre que mudar de fase
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
     if (!autoPlay) return;
 
     const duration = STAGE_DURATIONS[currentStage];
     
-    // Se a duração for > 0, avança automaticamente
+    // Se a duração for > 0, agenda o avanço
     if (duration > 0) {
       timerRef.current = setTimeout(() => {
         advanceStage();
       }, duration);
     }
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
   }, [currentStage, autoPlay]);
 
   // Listener de Teclado para Avançar (Apenas nas fases manuais)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (currentStage === 'START') return; // Na tela inicial, só o botão inicia
-      
-      // Só permite avançar manualmente se a duração for 0 (fase manual)
-      // OU se for uma fase automática que o usuário quer pular (opcional, mas seguro manter)
-      // Para seguir estritamente o pedido: Manual APENAS nas transições de eliminação
+      if (currentStage === 'START') return;
       
       const isManualStage = STAGE_DURATIONS[currentStage] === 0;
 
@@ -240,19 +226,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentStage]);
 
-  // Efeito para processar eliminações quando a fase muda
+  // Efeito para processar eliminações
   useEffect(() => {
     if (currentStage.startsWith('TRANSITION')) {
-      // Extrair o número da fase da string (TRANSITION_1 -> 1)
       const stageNum = parseInt(currentStage.split('_')[1]);
-      
       const victims = players.filter(p => p.eliminationStage === stageNum && !p.isEliminated);
       
       if (victims.length > 0) {
-        // Se houver múltiplos eliminados na mesma fase, pegamos o primeiro para exibir
-        // (Numa versão futura, poderíamos mostrar todos)
         setEliminatedPlayer(victims[0]);
-        
         setPlayers(prev => prev.map(p => {
           if (p.eliminationStage === stageNum) {
             return { ...p, isEliminated: true };
@@ -261,7 +242,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         }));
       }
     } else if (currentStage === 'WINNER') {
-      // Eliminar o perdedor da final (Fase 4)
       const finalLoser = players.find(p => p.eliminationStage === 4 && !p.isEliminated);
       if (finalLoser) {
         setPlayers(prev => prev.map(p => p.id === finalLoser.id ? { ...p, isEliminated: true } : p));
@@ -280,7 +260,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       toggleMute,
       startGame,
       resetGame,
-      nextStage: advanceStage, // Expor a função
+      nextStage: advanceStage,
       isLoading,
       autoPlay
     }}>
