@@ -137,12 +137,19 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* Evitar scrollbars indesejadas em modo projetor */
+  }
+
   body {
     @apply bg-background text-foreground font-pixel antialiased;
     background-image: url('/images/background_beach_sunset.png');
     background-size: cover;
     background-position: center;
-    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
   
   /* Scanline effect */
