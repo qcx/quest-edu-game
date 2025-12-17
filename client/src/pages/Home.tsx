@@ -116,6 +116,17 @@ const IntroScreen = () => {
   const { playSound } = useSoundEffects();
   const [visibleIndex, setVisibleIndex] = useState(-1);
 
+  // Títulos RPG divertidos baseados no nome
+  const getPlayerTitle = (name: string) => {
+    const n = name.toLowerCase();
+    if (n.includes('pâmela') || n.includes('pamela')) return 'A GUERREIRA SOLAR';
+    if (n.includes('lucas')) return 'O MAGO DO CÓDIGO';
+    if (n.includes('jordania')) return 'A LADINA SOMBRIA';
+    if (n.includes('stefani')) return 'A ARQUEIRA VELOZ';
+    if (n.includes('kaique')) return 'O PALADINO JUSTO';
+    return 'O AVENTUREIRO';
+  };
+
   useEffect(() => {
     playSound('announce');
     
@@ -178,6 +189,9 @@ const IntroScreen = () => {
               </div>
 
               <div className="mt-2 text-white font-pixel text-lg">{p.name}</div>
+              <div className="text-yellow-400 font-pixel text-[10px] tracking-widest uppercase mt-1 text-center px-2">
+                {getPlayerTitle(p.name)}
+              </div>
             </div>
           </div>
         ))}
