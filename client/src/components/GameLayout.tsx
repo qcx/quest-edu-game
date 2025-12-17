@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useGame } from '@/contexts/GameContext';
 
 interface GameLayoutProps {
   children: React.ReactNode;
@@ -8,53 +9,10 @@ interface GameLayoutProps {
 }
 
 export const GameLayout = ({ children, title }: GameLayoutProps) => {
-  const [isMuted, setIsMuted] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const playAudio = () => {
-      if (audioRef.current && audioRef.current.paused) {
-        audioRef.current.volume = 0.3;
-        audioRef.current.play().catch(e => console.log("Play error:", e));
-      }
-    };
-
-    // Tentar autoplay inicial
-    playAudio();
-
-    // Adicionar listener para iniciar áudio na primeira interação se o autoplay falhar
-    const handleInteraction = () => {
-      playAudio();
-      // Remover listeners após a primeira interação bem-sucedida
-      if (audioRef.current && !audioRef.current.paused) {
-        document.removeEventListener('click', handleInteraction);
-        document.removeEventListener('keydown', handleInteraction);
-      }
-    };
-
-    document.addEventListener('click', handleInteraction);
-    document.addEventListener('keydown', handleInteraction);
-
-    return () => {
-      document.removeEventListener('click', handleInteraction);
-      document.removeEventListener('keydown', handleInteraction);
-    };
-  }, []);
-
-  const toggleMute = () => {
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-      if (!isMuted) {
-        audioRef.current.play().catch(e => console.log("Play error:", e));
-      }
-    }
-  };
+  const { isMuted, toggleMute } = useGame();
 
   return (
     <div className="h-screen w-screen flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      <audio ref={audioRef} loop src="/sounds/beach_soundtrack.wav" />
-      
       <div className="absolute top-4 right-4 z-50">
         <Button 
           variant="ghost" 

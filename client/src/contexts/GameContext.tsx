@@ -24,6 +24,8 @@ interface GameContextType {
   currentMinigame: Minigame | null;
   eliminatedPlayer: Player | null;
   winner: Player | null;
+  isMuted: boolean;
+  toggleMute: () => void;
   startGame: () => void;
   nextStage: () => void;
   resetGame: () => void;
@@ -66,6 +68,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [eliminatedPlayer, setEliminatedPlayer] = useState<Player | null>(null);
   const [winner, setWinner] = useState<Player | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
+
+  const toggleMute = () => setIsMuted(prev => !prev);
 
   // Carregar jogadores do JSON
   useEffect(() => {
@@ -174,6 +179,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       currentMinigame,
       eliminatedPlayer,
       winner,
+      isMuted,
+      toggleMute,
       startGame,
       nextStage,
       resetGame,

@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import { GameProvider } from "./contexts/GameContext";
+import { BackgroundMusic } from "./components/BackgroundMusic";
 
 
 function Router() {
@@ -27,12 +28,10 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <GameProvider>
+            <BackgroundMusic />
             <Toaster />
             <Router />
           </GameProvider>
